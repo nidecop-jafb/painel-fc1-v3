@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel · FC1 2.ª edição (2027)</title>
+<!--
+  MODELO do Painel da 2.a edicao (2027) da FC1 — fases F1 (Cadastro e Producao), F2 (visao
+  por perfil, Coleta e Relatos) e F3 (Analise: pendencias, notas e nota da Etapa). Briefing: PRE-painel-novo-equipes-fc1-2026-12-19. Escrito a
+  mao. A pagina que se abre e painel-2ed.html, gerada por Trilhas/_scripts/gerar_painel_2ed.py
+  (nunca editar a saida). Regras (Projeto Executivo, 11.2): 5 abas, uma pagina so, listas vem
+  do disco, nenhuma chave e nenhum nome de estudante aqui. Paleta Itacolomi, tema claro.
+  F2: cada pessoa entra pelo link pessoal (#t=token). O token fica so neste aparelho; o perfil
+  e conferido no servidor (servidor/nucleo.js), que e quem decide o que cada um ve. Os nomes
+  dos estudantes chegam do servidor e ficam so na memoria da aba (variavel M), nunca gravados.
+  Sem servidor ligado (config-2ed.json sem "api"), a pagina abre como Autor, so com a F1.
+-->
+<style>
+:root {
+  --papel:#FBF8F1; --tinta:#111827; --suave:#4B5563; --noite:#0B1220; --linha:#D9D3C4; --branco:#FFFFFF;
+  --e1:#1D4ED8; --e2:#B4321F; --e3:#0B7A6B; --ouro:#F5B301;
+  --e1c:#DBE6FF; --e2c:#FBE3DD; --e3c:#D6F1EC; --ouroc:#FFF1C2;
+  --cor:var(--e1); --corc:var(--e1c);
+}
+* { box-sizing:border-box; }
+html { -webkit-text-size-adjust:100%; }
+body { margin:0; background:var(--papel); color:var(--tinta);
+  font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding-bottom:84px; }
+h1,h2,h3,p { margin:0; }
+button,select,textarea,input { font:inherit; color:inherit; }
+button { cursor:pointer; }
+:focus-visible { outline:3px solid var(--ouro); outline-offset:2px; }
+.so-leitor { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+
+.topo { background:var(--noite); color:var(--papel); padding:14px 16px; display:flex; gap:12px;
+  align-items:center; justify-content:space-between; flex-wrap:wrap; }
+.topo h1 { font-size:20px; font-weight:800; line-height:1.2; }
+.topo h1 span { color:var(--ouro); }
+.topo .sub { font-size:13px; color:#C9CED8; }
+.perfil { font-size:13px; font-weight:700; background:var(--ouro); color:var(--tinta);
+  padding:4px 10px; border-radius:999px; white-space:nowrap; }
+
+.abas { position:fixed; left:0; right:0; bottom:0; z-index:20; background:var(--noite);
+  display:grid; grid-template-columns:repeat(5,1fr); padding:6px 4px calc(6px + env(safe-area-inset-bottom)); }
+.abas button { background:none; border:0; color:#C9CED8; padding:6px 2px; border-radius:10px;
+  display:flex; flex-direction:column; align-items:center; gap:2px; font-size:13px; font-weight:600; min-height:56px; }
+.abas button b { width:26px; height:26px; border-radius:50%; border:2px solid currentColor;
+  display:grid; place-items:center; font-size:14px; }
+.abas button[aria-selected="true"] { color:var(--tinta); background:var(--ouro); }
+
+main { max-width:1240px; margin:0 auto; padding:16px; }
+.titulo { font-size:26px; font-weight:800; line-height:1.15; margin-bottom:2px; }
+.lema { color:var(--suave); margin-bottom:14px; }
+.fichas { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 16px; }
+.fichas button { border:1.5px solid var(--tinta); background:var(--branco); border-radius:999px;
+  padding:8px 14px; font-weight:700; font-size:15px; min-height:44px; }
+.fichas button[aria-pressed="true"] { background:var(--tinta); color:var(--papel); }
+
+.cartao { background:var(--branco); border:1px solid var(--linha); border-radius:14px; padding:16px; margin-bottom:14px; }
+.cartao h3 { font-size:18px; font-weight:800; margin-bottom:8px; }
+.nota { color:var(--suave); font-size:15px; }
+.aviso-fase { background:var(--ouroc); border:1.5px solid var(--ouro); border-radius:12px; padding:12px 14px; font-size:15px; }
+
+.numeros { display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:10px; margin-bottom:16px; }
+.numeros div { background:var(--branco); border:1px solid var(--linha); border-radius:14px; padding:12px; }
+.numeros b { display:block; font-size:34px; font-weight:800; line-height:1; }
+.numeros span { font-size:14px; color:var(--suave); }
+
+.etapas { display:grid; gap:14px; }
+.etapa { border-radius:14px; overflow:hidden; border:1px solid var(--linha); background:var(--branco); }
+.etapa header { background:var(--cor); color:#fff; padding:12px 16px; }
+.etapa header b { font-size:20px; font-weight:800; display:block; }
+.etapa header span { font-size:14px; }
+.etapa ul { list-style:none; margin:0; padding:0; }
+.etapa li { display:grid; grid-template-columns:64px 1fr; gap:10px; padding:10px 16px; border-top:1px solid var(--linha); align-items:center; }
+.etapa li.aberta { background:var(--ouroc); }
+.cod { font-size:22px; font-weight:800; color:var(--cor); line-height:1; }
+li.aberta .cod { color:var(--tinta); font-size:15px; }
+.etapa li b { display:block; line-height:1.25; }
+.etapa li small { color:var(--suave); font-size:13px; display:block; }
+.E1 { --cor:var(--e1); --corc:var(--e1c); } .E2 { --cor:var(--e2); --corc:var(--e2c); } .E3 { --cor:var(--e3); --corc:var(--e3c); }
+
+table { border-collapse:collapse; width:100%; font-size:15px; }
+th,td { text-align:left; padding:8px 8px; border-top:1px solid var(--linha); vertical-align:top; }
+thead th { border-top:0; font-size:13px; color:var(--suave); font-weight:700; }
+td.num,th.num { text-align:right; white-space:nowrap; }
+dl { margin:0; } dt { font-weight:800; margin-top:10px; } dt:first-child { margin-top:0; }
+dd { margin:0; color:var(--suave); font-size:15px; }
+
+.seletor { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+.seletor button { flex:1 1 96px; border:2px solid var(--cor); background:var(--corc); border-radius:12px;
+  padding:8px 10px; font-weight:800; min-height:48px; text-align:left; line-height:1.2; }
+.seletor button small { display:block; font-weight:600; font-size:13px; }
+.seletor button[aria-pressed="true"] { background:var(--cor); color:#fff; }
+
+.legenda { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:14px; margin:0 0 12px; }
+.legenda span { display:inline-flex; align-items:center; gap:6px; }
+.c { width:100%; aspect-ratio:1; max-width:36px; border-radius:7px; border:1.5px solid #6B7280; background:transparent;
+  display:grid; place-items:center; font-size:14px; font-weight:800; padding:0; line-height:1; color:var(--tinta); }
+.c.prod { background:linear-gradient(135deg,var(--suave) 50%,transparent 50%); border-color:var(--suave); }
+.c.espera { background:var(--ouro); border-color:#8A6500; }
+.c.ok { background:var(--noite); border-color:var(--noite); color:var(--papel); }
+.c.na { visibility:hidden; }
+.legenda .c { width:20px; flex:none; font-size:12px; border-radius:5px; }
+
+.quadro .cab, .quadro .lin { display:grid; grid-template-columns:1fr; gap:4px; }
+.quadro .cab { display:none; }
+.quadro .lin { padding:10px 0; border-top:1px solid var(--linha); }
+.quadro .rot { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+.quadro .rot b { font-size:18px; font-weight:800; color:var(--cor); }
+.quadro .lin.aberta .rot b { color:var(--tinta); background:var(--ouro); padding:0 6px; border-radius:6px; font-size:15px; }
+.quadro .rot > span { font-size:15px; }
+.quadro .rot button { margin-left:auto; border:1px solid var(--linha); background:var(--papel); border-radius:999px;
+  font-size:13px; padding:4px 10px 4px 5px; min-height:32px; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+.quadro .rot button .c { width:20px; flex:none; font-size:12px; border-radius:5px; }
+.casas { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:4px; }
+.casas .c { max-width:none; aspect-ratio:auto; min-height:40px; grid-auto-flow:column; gap:3px; font-size:13px; }
+.casas .c.na { display:none; }
+.casas .c.prod { background:linear-gradient(135deg,#C9CED8 50%,transparent 50%); }
+.cab .casas span { font-size:13px; font-weight:700; color:var(--suave); text-align:center; }
+.provas { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.provas button { display:inline-flex; align-items:center; gap:8px; border:1px solid var(--linha); background:var(--papel);
+  border-radius:999px; padding:6px 12px 6px 6px; font-size:14px; font-weight:700; min-height:40px; }
+.provas .c { width:24px; }
+
+label { display:block; font-weight:700; font-size:15px; margin:12px 0 4px; }
+select,textarea,input[type=text] { width:100%; border:1.5px solid #6B7280; border-radius:10px; padding:10px 12px; background:var(--branco); min-height:46px; }
+textarea { min-height:64px; resize:vertical; }
+.tres { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.tres button { border:1.5px solid var(--tinta); background:var(--branco); border-radius:10px; padding:10px 6px; font-weight:800; min-height:48px; }
+.tres button[aria-pressed="true"] { background:var(--tinta); color:var(--papel); }
+.traz { background:var(--corc); border-radius:12px; padding:12px 14px; margin-top:12px; font-size:15px; }
+.traz b { display:block; margin-bottom:4px; }
+.traz ul { margin:0; padding-left:18px; }
+.acao { display:block; width:100%; margin-top:14px; background:var(--ouro); color:var(--tinta); border:0; border-radius:12px;
+  padding:14px; font-weight:800; font-size:17px; min-height:52px; }
+.acao.leve { background:var(--branco); border:1.5px solid var(--tinta); }
+pre { white-space:pre-wrap; word-break:break-word; background:var(--papel); border:1px dashed #6B7280; border-radius:10px;
+  padding:10px 12px; font:13px/1.45 ui-monospace,Consolas,monospace; margin:12px 0 0; }
+
+.brief { border-top:1px solid var(--linha); padding:12px 0; }
+.brief:first-of-type { border-top:0; padding-top:0; }
+.brief b { display:block; line-height:1.3; }
+.brief small { color:var(--suave); font-size:13px; word-break:break-all; display:block; margin:2px 0 8px; }
+.pilula { display:inline-block; font-size:13px; font-weight:800; border-radius:999px; padding:2px 10px; margin-right:6px; }
+.pilula.rascunho { background:var(--ouro); } .pilula.aprovado { background:var(--noite); color:var(--papel); }
+.brief .botoes { display:flex; gap:8px; flex-wrap:wrap; }
+.brief .botoes button, .brief .botoes a { border:1.5px solid var(--tinta); background:var(--branco); border-radius:999px;
+  padding:6px 14px; font-size:14px; font-weight:700; min-height:40px; text-decoration:none; color:var(--tinta); display:inline-flex; align-items:center; }
+
+dialog { border:0; border-radius:16px; padding:0; width:min(560px,calc(100vw - 24px)); background:var(--branco); color:var(--tinta); }
+dialog::backdrop { background:rgba(11,18,32,.55); }
+.folha header { background:var(--cor); color:#fff; padding:14px 16px; }
+.folha header b { font-size:20px; font-weight:800; display:block; line-height:1.2; }
+.folha header span { font-size:14px; }
+.folha .corpo { padding:14px 16px 16px; }
+.folha .estado { display:flex; align-items:center; gap:8px; font-weight:800; margin-bottom:10px; }
+.folha .estado .c { width:24px; flex:none; }
+#recado { position:fixed; left:50%; bottom:96px; transform:translateX(-50%); background:var(--noite); color:var(--papel);
+  padding:10px 16px; border-radius:999px; font-size:15px; font-weight:700; z-index:40; opacity:0; pointer-events:none;
+  transition:opacity .2s; max-width:calc(100vw - 24px); text-align:center; }
+#recado.vis { opacity:1; }
+.rodape { color:var(--suave); font-size:13px; margin-top:18px; }
+.rodape button { border:0; background:none; text-decoration:underline; padding:0; font-size:13px; color:var(--suave); }
+
+/* F2: listas de estudantes (os nomes vem do servidor e ficam so na memoria da aba) */
+.dois { display:grid; grid-template-columns:1fr; gap:0 12px; }
+.conta { font-weight:800; margin:14px 0 8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.conta button { margin-left:auto; border:1.5px solid var(--tinta); background:var(--branco); border-radius:999px; padding:6px 14px;
+  font-size:14px; font-weight:700; min-height:40px; }
+.lista { display:grid; gap:6px; }
+.alu { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:var(--branco); border:1.5px solid var(--linha);
+  border-radius:12px; padding:10px 12px; min-height:56px; }
+button.alu { border-color:#6B7280; }
+.alu .nm { flex:1 1 auto; min-width:0; font-weight:700; line-height:1.25; }
+.alu .nm small { display:block; font-weight:400; font-size:13px; color:var(--suave); }
+.alu .st { flex:none; font-size:14px; font-weight:800; white-space:nowrap; }
+.alu.on { background:var(--noite); border-color:var(--noite); color:var(--papel); }
+.alu.on .nm small { color:#C9CED8; }
+.alu.falta { background:var(--e2c); border-color:var(--e2); }
+.alu.indo { opacity:.6; }
+.selo { display:inline-block; font-size:12px; font-weight:800; background:var(--ouro); color:var(--tinta); border-radius:999px; padding:1px 8px; margin-left:6px; vertical-align:middle; }
+.pessoa { display:flex; gap:10px; align-items:center; border-top:1px solid var(--linha); padding:10px 0; flex-wrap:wrap; }
+.pessoa .nm { flex:1 1 180px; } .pessoa .nm small { display:block; color:var(--suave); font-size:13px; }
+.pessoa button { border:1.5px solid var(--e2); color:var(--e2); background:var(--branco); border-radius:999px; padding:6px 14px; font-size:14px; font-weight:700; min-height:40px; }
+.link-novo { background:var(--ouroc); border:1.5px solid var(--ouro); border-radius:12px; padding:12px 14px; margin-top:12px; font-size:15px; word-break:break-all; }
+.relato { border-top:1px solid var(--linha); padding:12px 0; }
+.relato:first-of-type { border-top:0; padding-top:0; }
+.relato small { color:var(--suave); font-size:13px; display:block; margin-bottom:4px; }
+.relato p { white-space:pre-wrap; word-break:break-word; }
+.relato a { color:var(--e1); font-weight:700; }
+.aviso-eq { background:var(--ouroc); border-left:6px solid var(--ouro); border-radius:10px; padding:10px 14px; margin-bottom:10px; }
+.aviso-eq small { color:var(--suave); font-size:13px; display:block; }
+.gravando { display:flex; align-items:center; gap:10px; font-weight:800; color:var(--e2); margin-top:12px; }
+.gravando i { width:12px; height:12px; border-radius:50%; background:var(--e2); display:inline-block; }
+.portao { max-width:520px; margin:12vh auto 0; text-align:center; }
+.portao h2 { font-size:26px; font-weight:800; margin-bottom:8px; }
+.cheio { text-align:center; color:var(--suave); padding:24px 0; }
+/* F3: Analise */
+.alu input.pt { flex:none; width:84px; min-height:44px; text-align:right; font-weight:700; padding:8px 10px; }
+.alu .st.grande { font-size:22px; }
+.barra { display:grid; grid-template-columns:1fr auto; gap:2px 10px; font-size:15px; margin-top:8px; }
+.barra b { font-weight:800; }
+.barra i { grid-column:1 / -1; height:8px; border-radius:4px; background:var(--linha); overflow:hidden; display:block; }
+.barra u { display:block; height:100%; background:var(--noite); }
+
+@media (min-width:760px) {
+  body { font-size:18px; padding-bottom:24px; }
+  .abas { position:sticky; top:0; bottom:auto; padding:6px max(16px,calc((100vw - 1240px)/2 + 16px)); }
+  .abas button { flex-direction:row; gap:8px; justify-content:center; font-size:16px; min-height:48px; }
+  .etapas { grid-template-columns:repeat(3,1fr); align-items:start; }
+  .dois { grid-template-columns:1fr 1fr; }
+  .lista { grid-template-columns:1fr 1fr; }
+  #recado { bottom:24px; }
+}
+@media (min-width:1000px) {
+  .quadro .cab, .quadro .lin { grid-template-columns:300px 1fr; gap:12px; align-items:center; }
+  .quadro .cab { display:grid; padding-bottom:6px; }
+  .quadro .lin { padding:6px 0; }
+  .quadro .rot > span { font-size:14px; flex:1 1 0; min-width:0; }
+  .quadro .rot { flex-wrap:nowrap; }
+  .quadro .rot .pal { display:none; }
+  .casas { grid-template-columns:repeat(16,minmax(0,1fr)); gap:3px; }
+  .casas .c { max-width:36px; aspect-ratio:1; min-height:0; font-size:14px; }
+  .casas .c.na { display:grid; }
+  .casas .c .sg { display:none; }
+  .casas .c.prod { background:linear-gradient(135deg,var(--suave) 50%,transparent 50%); }
+  .duas { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr); gap:16px; align-items:start; }
+}
+@media (prefers-reduced-motion:reduce) { #recado { transition:none; } }
+</style>
+</head>
+<body>
+<header class="topo">
+  <div>
+    <h1>Painel <span>·</span> Física Conceitual 1</h1>
+    <div class="sub">Trilhas de Aprendizagem de Física na Mineração · 2.ª edição (2027)</div>
+  </div>
+  <div class="perfil" id="perfil"></div>
+</header>
+<nav class="abas" id="abas" role="tablist" aria-label="Abas do Painel"></nav>
+<main id="main"></main>
+<dialog id="folha" class="folha" aria-labelledby="folha-t"></dialog>
+<div id="recado" role="status" aria-live="polite"></div>
+
+<script>var D = {"etapas":[{"n":1,"nome":"Introdução à Física, Grandezas Físicas e Cinemática","pontos":30,"itens":[{"cod":"T01","aberta":false,"titulo":"Física, uma linguagem básica da ciência","curto":"Física, uma linguagem","livro":"U1-T1 · p. 15–22"},{"cod":"T02","aberta":false,"titulo":"O Sistema Internacional de Unidades de Medida (SI)","curto":"O SI","livro":"U1-T2 · p. 24–37"},{"cod":"AA1","aberta":true,"titulo":"Sistemas de Numeração de Base 12 e de Base 10 nas Ciências da Natureza","curto":"Base 12 e Base 10","livro":"U1-T2 · p. 24–30"},{"cod":"T03","aberta":false,"titulo":"Conceitos Fundamentais da Cinemática","curto":"Cinemática","livro":"U2-T3 · p. 45–48"},{"cod":"T04","aberta":false,"titulo":"Movimento Retilíneo Uniforme (MRU)","curto":"MRU","livro":"U2-T3 · p. 49–52"},{"cod":"T05","aberta":false,"titulo":"Movimento Circular Uniforme (MCU)","curto":"MCU","livro":"U2-T5 · p. 72–77"},{"cod":"T06","aberta":false,"titulo":"Movimento Retilíneo Uniformemente Variado (MRUV) e Queda Livre","curto":"MRUV e Queda Livre","livro":"U2-T3 · p. 52–55"},{"cod":"AA2","aberta":true,"titulo":"Lançamento de Projéteis em Campo Gravitacional Uniforme: cair \"para baixo\", \"para cima\", \"para o lado\" e \"obliquamente\"","curto":"Lançamento de Projéteis","livro":"U2-T4 · p. 58–69"}]},{"n":2,"nome":"Dinâmica","pontos":35,"itens":[{"cod":"T07","aberta":false,"titulo":"As Leis de Newton","curto":"Leis de Newton","livro":"U3-T6 · p. 85–95"},{"cod":"T08","aberta":false,"titulo":"Força Peso e Força Elástica","curto":"Peso e Elástica","livro":"U3-T6 · p. 87–92"},{"cod":"T09","aberta":false,"titulo":"Força de Tração e Associação de Polias","curto":"Tração e Polias","livro":"U3-T6 · p. 98–100"},{"cod":"AA3","aberta":true,"titulo":"Fios de Prumo, Níveis e Pêndulos na Construção e na Mineração","curto":"Prumo, Nível e Pêndulo","livro":"U3-T6 · p. 97–98"},{"cod":"T10","aberta":false,"titulo":"Força de Compressão: Normal, Atrito e Rampas","curto":"Normal e Atrito","livro":"U3-T6 · p. 87–92"},{"cod":"T11","aberta":false,"titulo":"Força Aerodinâmica: Sustentação e Arrasto","curto":"Sustentação e Arrasto","livro":"U3-T6 · p. 87–95"},{"cod":"T12","aberta":false,"titulo":"Forças nos Movimentos Circulares","curto":"Forças no Circular","livro":"U2-T5 · p. 77–83"},{"cod":"AA4","aberta":true,"titulo":"Sistema Solar, Satélites e Drones","curto":"Satélites e Drones","livro":"U3-T7 · p. 107–116"},{"cod":"T13","aberta":false,"titulo":"Conservação da Quantidade de Movimento","curto":"Quantidade de Movimento","livro":"U3-T9 · p. 134–143"}]},{"n":3,"nome":"Estática, Conservação da Energia e Hidrostática","pontos":35,"itens":[{"cod":"T14","aberta":false,"titulo":"Estática do Ponto Material","curto":"Ponto Material","livro":"U2-T5 · p. 79–82"},{"cod":"T15","aberta":false,"titulo":"Estática do Corpo Extenso","curto":"Corpo Extenso","livro":"U2-T5 · p. 78–82"},{"cod":"T16","aberta":false,"titulo":"Trabalho e Energia","curto":"Trabalho e Energia","livro":"U3-T8 · p. 119–128"},{"cod":"T17","aberta":false,"titulo":"Conservação da Energia","curto":"Conservação da Energia","livro":"U3-T8 · p. 128–130"},{"cod":"T18","aberta":false,"titulo":"Potência e Rendimento","curto":"Potência e Rendimento","livro":"U3-T8 · p. 130–132"},{"cod":"AA5","aberta":true,"titulo":"Energia, Guerras, Tecnologias e Soberania","curto":"Energia e Soberania","livro":"U3-T8 · p. 120–122"},{"cod":"T19","aberta":false,"titulo":"Pressão, Massa Específica e Densidade de um Corpo","curto":"Pressão e Densidade","livro":"U4-T10 · p. 147–150"},{"cod":"T20","aberta":false,"titulo":"Princípio de Arquimedes e Força de Empuxo","curto":"Arquimedes e Empuxo","livro":"U4-T10 · p. 154–158"}]}],"objetos":[{"n":1,"nome":"Folha de Atividades","sigla":"FA","tempo":"Aula","min":"45","formato":"impressa em A4 (estudante e professor) e página no site","nota":"sim · 0,5","deriva":"Camada 2","freq":"por trilha","depois":"P0","portao":"P1","modelo":"Opus · alto","protocolo":"existe: folha-de-atividades"},{"n":2,"nome":"Imagens Temáticas","sigla":"IT","tempo":"os três","min":"—","formato":"13 imagens quadradas de 1200 × 1200 px","nota":"não","deriva":"Camada 2 e FA","freq":"por trilha","depois":"P1","portao":"P2, imagem a imagem","modelo":"Sonnet · médio (roteiro)","protocolo":"existe: imagem-tematica-manual"},{"n":3,"nome":"Texto Temático","sigla":"TT","tempo":"Pré-Aula","min":"15","formato":"página no site e PDF","nota":"não","deriva":"FA e IT","freq":"por trilha","depois":"P1 e roteiro das imagens","portao":"P3","modelo":"Fable · alto","protocolo":"existe: texto-tematico"},{"n":4,"nome":"Resumo em Áudio","sigla":"MD","tempo":"Pré-Aula","min":"5","formato":"áudio com tocador na página","nota":"não","deriva":"TT","freq":"por trilha","depois":"P3","portao":"lote","modelo":"Sonnet · médio","protocolo":"existe: resumo-em-audio"},{"n":5,"nome":"Física em Quadrinhos","sigla":"FQ","tempo":"Pré-Aula","min":"5","formato":"três páginas, uma por ato, em rolagem vertical","nota":"não","deriva":"TT e IT","freq":"por trilha","depois":"P3 e P2","portao":"lote","modelo":"Opus · médio","protocolo":"existe: historia-em-quadrinhos (HQ-v5)"},{"n":6,"nome":"Cartão Didático","sigla":"CD","tempo":"Pós-Aula","min":"10","formato":"cartões de frente e verso no site","nota":"não","deriva":"TT","freq":"por trilha","depois":"P3","portao":"lote","modelo":"Haiku · baixo","protocolo":"existe: cartoes-didaticos"},{"n":7,"nome":"Resumo em Vídeo","sigla":"RV","tempo":"Pré-Aula","min":"5","formato":"vídeo vertical de 3 a 5 min","nota":"não","deriva":"MD e IT","freq":"por trilha","depois":"item 4 e P2","portao":"lote","modelo":"Opus · médio","protocolo":"existe: resumo-em-video (Clipchamp)"},{"n":8,"nome":"Simulação","sigla":"SM","tempo":"Aula","min":"15","formato":"página interativa própria, sem biblioteca externa","nota":"não","deriva":"TT e FA","freq":"por trilha","depois":"P3 e P1","portao":"lote","modelo":"Opus · alto","protocolo":"adaptar: simulacoes-fe"},{"n":9,"nome":"Mapa Conceitual","sigla":"MC","tempo":"Pós-Aula","min":"10","formato":"página no site","nota":"não","deriva":"TT","freq":"por trilha","depois":"P3","portao":"lote","modelo":"Haiku · baixo","protocolo":"existe: mapa-conceitual"},{"n":10,"nome":"Infográfico","sigla":"IG","tempo":"Pós-Aula","min":"10","formato":"painel interativo","nota":"não","deriva":"TT e IT","freq":"por trilha","depois":"P3 e P2","portao":"lote","modelo":"Sonnet · médio","protocolo":"existe: infografico"},{"n":11,"nome":"Ponto de Partida","sigla":"PP","tempo":"Pré-Aula","min":"5","formato":"digital, corrigido na hora","nota":"sim · 0,5","deriva":"TT e FA","freq":"por trilha","depois":"P3","portao":"lote","modelo":"Sonnet · médio","protocolo":"existe: ponto-de-partida"},{"n":12,"nome":"Testinho","sigla":"TN","tempo":"Pré-Aula","min":"10","formato":"digital, 3 versões, corrigido na hora","nota":"sim · 0,5","deriva":"TT e PP","freq":"por trilha","depois":"item 11","portao":"lote","modelo":"Opus · médio","protocolo":"existe: testinho"},{"n":13,"nome":"Apresentação","sigla":"AP","tempo":"Aula","min":"30","formato":"página em modo palco","nota":"não","deriva":"TT, IT, FA e SM","freq":"por trilha","depois":"P3, P2 e item 8","portao":"lote","modelo":"Sonnet · médio","protocolo":"existe: apresentacao-trilha-digital"},{"n":14,"nome":"Provinha","sigla":"PR","tempo":"Aula","min":"10","formato":"digital, 3 versões, corrigida na hora","nota":"sim · 0,5","deriva":"FA e TT","freq":"por trilha","depois":"P1 e P3","portao":"lote","modelo":"Opus · médio","protocolo":"existe: provinha"},{"n":15,"nome":"Tarefa Mínima","sigla":"TM","tempo":"Pós-Aula","min":"25","formato":"digital, corrigida na hora","nota":"sim · 0,5","deriva":"FA e livro","freq":"por trilha","depois":"P1","portao":"lote","modelo":"Opus · médio","protocolo":"existe: tarefa-minima"},{"n":16,"nome":"Tarefa Complementar","sigla":"TC","tempo":"Pós-Aula","min":"35","formato":"digital, corrigida na hora","nota":"sim · 0,5","deriva":"TM e livro","freq":"por trilha","depois":"item 15","portao":"lote","modelo":"Opus · médio","protocolo":"existe: tarefa-complementar"},{"n":17,"nome":"Prova Escrita","sigla":"PE","tempo":"Etapa","min":"100","formato":"impressa, em duas partes, com as folhas do Trabalho 1 e do Trabalho 2","nota":"sim · 40% da Etapa","deriva":"banco de itens da Etapa","freq":"por Etapa (3)","depois":"todas as trilhas da Etapa em P4","portao":"P5","modelo":"Opus · alto","protocolo":"adaptar: prova-de-etapa"},{"n":18,"nome":"Prova Escrita Napnee","sigla":"PN","tempo":"Etapa","min":"—","formato":"impressa, adaptada ao plano individual","nota":"substitui a PE","deriva":"PE e plano individual","freq":"por Etapa (3)","depois":"item 17","portao":"P5","modelo":"Opus · médio","protocolo":"alvo próprio (item 9 da fila)"},{"n":19,"nome":"Segunda Chamada","sigla":"SC","tempo":"Etapa","min":"100","formato":"impressa","nota":"substitui a PE perdida","deriva":"PE, com itens equivalentes","freq":"por Etapa (3)","depois":"item 17","portao":"P5","modelo":"Opus · médio","protocolo":"alvo próprio (item 9 da fila)"},{"n":20,"nome":"Recuperação","sigla":"RE","tempo":"Etapa","min":"100","formato":"impressa","nota":"substitui a nota da Etapa, até 60%","deriva":"conteúdo da Etapa","freq":"Etapas 1 e 2 (2)","depois":"item 17","portao":"P5","modelo":"Opus · médio","protocolo":"alvo próprio (item 9 da fila)"},{"n":21,"nome":"Exame Final","sigla":"EF","tempo":"ano","min":"100","formato":"impresso","nota":"substitui a nota do ano, até 60%","deriva":"conteúdo do ano","freq":"anual (1)","depois":"as três Provas Escritas","portao":"P5","modelo":"Opus · alto","protocolo":"alvo próprio (item 9 da fila)"}],"abertas":{"AA1":{"objetos":["AP","IT","FA"],"depois":"T02","relacionadas":"T01, T02"},"AA2":{"objetos":["AP","IT","FA","SM"],"depois":"T06","relacionadas":"T04, T06"},"AA3":{"objetos":["AP","IT","FA","SM"],"depois":"T09","relacionadas":"T08, T09, T12"},"AA4":{"objetos":["AP","IT","FA","SM"],"depois":"T12","relacionadas":"T08, T11, T12"},"AA5":{"objetos":["AP","IT","FA"],"depois":"T18","relacionadas":"T16, T17, T18"}},"partes_site":["página inicial","Etapa","trilha","navegação","visual","Aula Aberta","Mais"],"camada2":{"depois":"matriz, livro e Folha de Atividades prevista","modelo":"Fable · alto","protocolo":"adaptar: abertura-trilha (seção 5.5)","campos":[{"campo":"Epígrafes","traz":"as três epígrafes da trilha (seção 21 da raiz)"},{"campo":"Conteúdos","traz":"os assuntos da Folha de Atividades e as páginas do livro"},{"campo":"Narrativa","traz":"o protagonista, o gancho e o arco dos três atos"},{"campo":"Contextualização","traz":"os três eixos: técnico (mineração), histórico-cultural (Ouro Preto) e cotidiano"},{"campo":"Cenários","traz":"os lugares das Imagens Temáticas e das cenas da Física em Quadrinhos (Imagens Padrão, quando houver)"},{"campo":"Lacunas","traz":"o que falta conferir ou decidir: página do livro, dado, fonte, imagem"},{"campo":"Finalização","traz":"o fecho da trilha e a ponte para a seguinte"}]},"portoes":[{"p":"P0","aprova":"Camada 2 da trilha ou da Aula Aberta, no formulário digital","libera":"a Folha de Atividades"},{"p":"P1","aprova":"Folha de Atividades (estudante e professor)","libera":"o roteiro das imagens e o Texto Temático"},{"p":"P2","aprova":"cada Imagem Temática gerada","libera":"o uso da imagem nos objetos"},{"p":"P3","aprova":"Texto Temático","libera":"o lote dos itens 4 a 16"},{"p":"P4","aprova":"a trilha inteira, conferida no site de teste","libera":"a publicação da trilha"},{"p":"P5","aprova":"as provas da Etapa","libera":"a impressão"}],"pesos":[{"":"Trilhas","Etapa 1":"6","Etapa 2":"7","Etapa 3":"7"},{"":"Pontos das trilhas (3,0 por trilha)","Etapa 1":"6 × 3,0 = 18,0","Etapa 2":"7 × 3,0 = 21,0","Etapa 3":"7 × 3,0 = 21,0"},{"":"Prova Escrita","Etapa 1":"12,0","Etapa 2":"14,0","Etapa 3":"14,0"},{"":"Total da Etapa","Etapa 1":"18,0 + 12,0 = 30,0","Etapa 2":"21,0 + 14,0 = 35,0","Etapa 3":"21,0 + 14,0 = 35,0"},{"":"Prova Escrita, em % da Etapa","Etapa 1":"40,0%","Etapa 2":"40,0%","Etapa 3":"40,0%"},{"":"Cada tipo de objeto, em % da Etapa","Etapa 1":"6 × 0,5 = 3,0 → 10,0%","Etapa 2":"7 × 0,5 = 3,5 → 10,0%","Etapa 3":"7 × 0,5 = 3,5 → 10,0%"}],"provas":[{"Prova":"Prova Escrita","Quem faz":"toda a turma, ao fim da Etapa","Vale":"12,0 · 14,0 · 14,0","Regra":"um encontro de 100 min, em duas partes (Parte 1 e Parte 2); itens dos dois ramos, com padrão de resposta em 5 Passos"},{"Prova":"Prova Escrita Napnee","Quem faz":"o estudante com plano individual","Vale":"o mesmo que a Prova Escrita","Regra":"mesma matriz de conteúdo, com as adaptações do plano (artigo 116, § 3.º)"},{"Prova":"Segunda Chamada","Quem faz":"quem perdeu a prova e teve o pedido aceito","Vale":"o mesmo que a prova perdida","Regra":"itens equivalentes aos da Prova Escrita (artigo 119)"},{"Prova":"Recuperação","Quem faz":"quem ficou abaixo de 60% na Etapa 1 ou na Etapa 2","Vale":"os pontos da Etapa: 30,0 ou 35,0","Regra":"registra-se a maior nota, com teto de 18,0 ou 21,0 (artigo 127)"},{"Prova":"Exame Final","Quem faz":"quem ficou abaixo de 60% no ano e tem 75% de frequência","Vale":"100,0","Regra":"registra-se a maior nota, com teto de 60,0 (artigos 127 e 128)"}],"prazos":[{"Objeto":"Trabalho 1 e Trabalho 2","Prazo":"uma semana depois da correção das provas, na Monitoria"},{"Objeto":"Ponto de Partida e Testinho","Prazo":"até o início da aula"},{"Objeto":"Folha de Atividades e Provinha","Prazo":"na aula"},{"Objeto":"Tarefa Mínima","Prazo":"até as 23h59 do dia da aula"},{"Objeto":"Tarefa Complementar","Prazo":"até três dias depois da aula"}],"contagem":[{"":"Trilhas","Etapa 1":"6","Etapa 2":"7","Etapa 3":"7","Ano":"20"},{"":"Aulas Abertas","Etapa 1":"2","Etapa 2":"2","Etapa 3":"1","Ano":"5"},{"":"Encontro de prova","Etapa 1":"1","Etapa 2":"1","Etapa 3":"1","Ano":"3"},{"":"Encontro de recuperação","Etapa 1":"1","Etapa 2":"1","Etapa 3":"1 (Exame Final)","Ano":"3"},{"":"Encontros","Etapa 1":"10","Etapa 2":"11","Etapa 3":"10","Ano":"31"}],"abas":[{"aba":"1 · Cadastro","para":"dizer ao Painel o que existe","tem":"turmas e estudantes (lista do sistema acadêmico, por registro acadêmico) · equipe · as 20 trilhas e as 5 Aulas Abertas · calendário dos 31 encontros · pesos e prazos da seção 9"},{"aba":"2 · Produção","para":"abrir, acompanhar e aprovar alvos","tem":"os alvos pré-definidos · o quadro trilha × objeto, com o portão em que cada um está · os briefings abertos"},{"aba":"3 · Coleta","para":"ver o que está chegando","tem":"envios do dia · prazos abertos e atrasos · presença · entrega da Folha de Atividades na monitoria"},{"aba":"4 · Análise","para":"decidir com os dados","tem":"participação por trilha e por objeto · acerto por item · erros mais frequentes · quem está pendente · nota da Etapa pronta para lançar"},{"aba":"5 · Relatos","para":"ouvir","tem":"sugestões e dúvidas dos estudantes, em texto e em áudio · relatos da Diretoria, da Codafis, da Monitoria, da Pedagogia e do Napnee · anotações do professor depois da aula · avisos do Fique ligado"}],"encontros":[{"n":1,"etapa":1,"cod":"T01","titulo":"Física, uma linguagem","min":100,"tipo":"trilha"},{"n":2,"etapa":1,"cod":"T02","titulo":"O SI","min":100,"tipo":"trilha"},{"n":3,"etapa":1,"cod":"AA1","titulo":"Base 12 e Base 10","min":60,"tipo":"aberta"},{"n":4,"etapa":1,"cod":"T03","titulo":"Cinemática","min":100,"tipo":"trilha"},{"n":5,"etapa":1,"cod":"T04","titulo":"MRU","min":100,"tipo":"trilha"},{"n":6,"etapa":1,"cod":"T05","titulo":"MCU","min":100,"tipo":"trilha"},{"n":7,"etapa":1,"cod":"T06","titulo":"MRUV e Queda Livre","min":100,"tipo":"trilha"},{"n":8,"etapa":1,"cod":"AA2","titulo":"Lançamento de Projéteis","min":60,"tipo":"aberta"},{"n":9,"etapa":1,"cod":"PE","titulo":"Prova Escrita da Etapa 1","min":100,"tipo":"prova"},{"n":10,"etapa":1,"cod":"RE","titulo":"Recuperação da Etapa 1","min":100,"tipo":"recuperacao"},{"n":11,"etapa":2,"cod":"T07","titulo":"Leis de Newton","min":100,"tipo":"trilha"},{"n":12,"etapa":2,"cod":"T08","titulo":"Peso e Elástica","min":100,"tipo":"trilha"},{"n":13,"etapa":2,"cod":"T09","titulo":"Tração e Polias","min":100,"tipo":"trilha"},{"n":14,"etapa":2,"cod":"AA3","titulo":"Prumo, Nível e Pêndulo","min":60,"tipo":"aberta"},{"n":15,"etapa":2,"cod":"T10","titulo":"Normal e Atrito","min":100,"tipo":"trilha"},{"n":16,"etapa":2,"cod":"T11","titulo":"Sustentação e Arrasto","min":100,"tipo":"trilha"},{"n":17,"etapa":2,"cod":"T12","titulo":"Forças no Circular","min":100,"tipo":"trilha"},{"n":18,"etapa":2,"cod":"AA4","titulo":"Satélites e Drones","min":60,"tipo":"aberta"},{"n":19,"etapa":2,"cod":"T13","titulo":"Quantidade de Movimento","min":100,"tipo":"trilha"},{"n":20,"etapa":2,"cod":"PE","titulo":"Prova Escrita da Etapa 2","min":100,"tipo":"prova"},{"n":21,"etapa":2,"cod":"RE","titulo":"Recuperação da Etapa 2","min":100,"tipo":"recuperacao"},{"n":22,"etapa":3,"cod":"T14","titulo":"Ponto Material","min":100,"tipo":"trilha"},{"n":23,"etapa":3,"cod":"T15","titulo":"Corpo Extenso","min":100,"tipo":"trilha"},{"n":24,"etapa":3,"cod":"T16","titulo":"Trabalho e Energia","min":100,"tipo":"trilha"},{"n":25,"etapa":3,"cod":"T17","titulo":"Conservação da Energia","min":100,"tipo":"trilha"},{"n":26,"etapa":3,"cod":"T18","titulo":"Potência e Rendimento","min":100,"tipo":"trilha"},{"n":27,"etapa":3,"cod":"AA5","titulo":"Energia e Soberania","min":60,"tipo":"aberta"},{"n":28,"etapa":3,"cod":"T19","titulo":"Pressão e Densidade","min":100,"tipo":"trilha"},{"n":29,"etapa":3,"cod":"T20","titulo":"Arquimedes e Empuxo","min":100,"tipo":"trilha"},{"n":30,"etapa":3,"cod":"PE","titulo":"Prova Escrita da Etapa 3","min":100,"tipo":"prova"},{"n":31,"etapa":3,"cod":"EF","titulo":"Exame Final","min":100,"tipo":"recuperacao"}],"quadro":{"T01":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T02":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"AA1":{"AP":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"FA":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T03":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T04":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T05":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T06":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"AA2":{"AP":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"FA":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T07":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T08":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T09":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"AA3":{"AP":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"FA":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T10":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T11":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T12":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"AA4":{"AP":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"FA":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T13":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T14":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T15":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T16":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T17":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T18":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"AA5":{"AP":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"FA":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T19":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}},"T20":{"FA":{"e":"nao","arq":""},"IT":{"e":"nao","arq":""},"TT":{"e":"nao","arq":""},"MD":{"e":"nao","arq":""},"FQ":{"e":"nao","arq":""},"CD":{"e":"nao","arq":""},"RV":{"e":"nao","arq":""},"SM":{"e":"nao","arq":""},"MC":{"e":"nao","arq":""},"IG":{"e":"nao","arq":""},"PP":{"e":"nao","arq":""},"TN":{"e":"nao","arq":""},"AP":{"e":"nao","arq":""},"PR":{"e":"nao","arq":""},"TM":{"e":"nao","arq":""},"TC":{"e":"nao","arq":""},"C2":{"e":"nao","arq":""}}},"provas_estado":{"E1":{"PE":{"e":"nao","arq":""},"PN":{"e":"nao","arq":""},"SC":{"e":"nao","arq":""},"RE":{"e":"nao","arq":""}},"E2":{"PE":{"e":"nao","arq":""},"PN":{"e":"nao","arq":""},"SC":{"e":"nao","arq":""},"RE":{"e":"nao","arq":""}},"E3":{"PE":{"e":"nao","arq":""},"PN":{"e":"nao","arq":""},"SC":{"e":"nao","arq":""},"EF":{"e":"nao","arq":""}}},"perfis":{"_fonte":"PRE-painel-novo-equipes-fc1-2026-12-19 (tabela perfis x abas, aprovada em 2026-12-19). Pessoas e links pessoais entram na fase F2, pela planilha da coleta; nenhum nome nem token mora aqui.","abas":["Cadastro","Produção","Coleta","Análise","Relatos"],"perfis":[{"id":"autor","nome":"Autor","pode":["edita","edita","vê tudo","vê tudo e a nota da Etapa","lê tudo e publica avisos"]},{"id":"diretoria","nome":"Diretoria","pode":["","vê o resumo","","vê agregados por turma","envia e lê os seus"]},{"id":"professor","nome":"Professor","pode":["vê as suas turmas","","presença das suas turmas","pendências e notas das suas turmas (lança e confere)","envia em texto ou áudio e anota depois da aula"]},{"id":"monitoria","nome":"Monitoria","pode":["","","registra entregas (Folha de Atividades e Trabalhos)","pendências","envia"]},{"id":"pedagogia","nome":"Pedagogia","pode":["vê","","vê","pendências por estudante","envia"]},{"id":"napnee","nome":"Napnee","pode":["vê os planos e edita o sinal","","vê os estudantes com plano","pendências dos estudantes com plano","envia"]}]},"briefings":[{"nome":"PRE-oa-caderno-de-atividades-etapa-fc1-2026-12-19","titulo":"OA novo: Caderno de Atividades (CA) por Etapa da FC1","data":"2026-12-19","status":"aprovado","rel":"../../_planejamento/_pre/PRE-oa-caderno-de-atividades-etapa-fc1-2026-12-19.md"},{"nome":"PRE-oa-protocolo-historia-em-quadrinhos-fc1-v2-2026-12-12","titulo":"oa: Protocolo da História em Quadrinhos (HQ) da versão 2 da FC1","data":"2026-12-12","status":"aprovado","rel":"../../_planejamento/_pre/PRE-oa-protocolo-historia-em-quadrinhos-fc1-v2-2026-12-12.md"},{"nome":"PRE-painel-novo-equipes-fc1-2026-12-19","titulo":"painel: Painel novo da versão 3 da FC1, com visão por perfil para as equipes","data":"2026-12-19","status":"aprovado","rel":"../../_planejamento/_pre/PRE-painel-novo-equipes-fc1-2026-12-19.md"},{"nome":"PRE-site-fique-ligado-menu-final-rubricas-professor-4-sites-2026-12-12","titulo":"site: Fique ligado — menu final, página Rubricas e item Professor(a)","data":"2026-12-12","status":"rascunho","rel":"../../_planejamento/_pre/PRE-site-fique-ligado-menu-final-rubricas-professor-4-sites-2026-12-12.md"},{"nome":"PRE-site-fique-ligado-padrao-4-sites-2026-12-12","titulo":"site: Fique ligado padronizado nos sites FC1, FE1, ILB e LME","data":"2026-12-12","status":"rascunho","rel":"../../_planejamento/_pre/PRE-site-fique-ligado-padrao-4-sites-2026-12-12.md"},{"nome":"PRE-site-fique-ligado-rubricas-sem-envio-rc-4-sites-2026-12-12","titulo":"site: Fique ligado — Rubricas (Etapa 1, 2, 3) e sem Envio de Relatório","data":"2026-12-12","status":"rascunho","rel":"../../_planejamento/_pre/PRE-site-fique-ligado-rubricas-sem-envio-rc-4-sites-2026-12-12.md"}],"pasta_2ed":{"rel":"Trilhas2","existe":false},"gerado":"19/12/2026 16:14","fonte":"projeto-executivo-site-v3-fc1-v1.md","api":"https://script.google.com/macros/s/AKfycbwlaCEbrGmzIsaWFvOF-4kRGxw6-4_GLj4vOIabNaYK_enAMqbC-3n6bL8BkIL-lqxs/exec"};</script>
+<script>
+(function () {
+'use strict';
+var ABAS = [['cadastro', 'Cadastro'], ['producao', 'Produção'], ['coleta', 'Coleta'], ['analise', 'Análise'], ['relatos', 'Relatos']];
+var ESTADO = { nao: ['não iniciado', ''], prod: ['em produção', ''], espera: ['esperando o autor', '!'], ok: ['aprovado', '✓'] };
+var API = D.api || '';                      /* endereco do servidor; vazio = so a F1, como Autor */
+var TOKEN = null;                           /* do link pessoal; fica so neste aparelho */
+var EU = null;                              /* quem abriu: { perfil, nome, turmas, abas } */
+var M = {};                                 /* o que veio do servidor: so na memoria da aba */
+var S = { aba: 'cadastro', cad: 'trilhas', prod: 'quadro', col: 'entregas', etapa: 1,
+          alvo: { tipo: 'objeto', parte: 0, obj: 1, onde: 'T01', objetivo: '', confere: '', fora: '' },
+          item: 'T01-FA', turma: '', encontro: 1, linkNovo: null, revogar: null,
+          rel: { tipo: 'relato', texto: '', encontro: 1 }, grav: null,
+          ana: 'pend', anaEtapa: 1, nOnde: 'T01', nObj: 'FA', rasc: { chave: '', v: {} } };
+var $ = function (id) { return document.getElementById(id); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+function largo() { return window.matchMedia('(min-width:1000px)').matches; }
+function guarda(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
+function perfilNome(id) { var p = D.perfis.perfis.filter(function (x) { return x.id === id; })[0]; return p ? p.nome : id; }
+function quando(iso) { var m = String(iso || '').match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)/); return m ? m[3] + '/' + m[2] + ' ' + m[4] : ''; }
+
+/* ---------- servidor ---------- */
+function api(acao, d) {
+  var corpo = { t: TOKEN, acao: acao };
+  Object.keys(d || {}).forEach(function (k) { corpo[k] = d[k]; });
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corpo) })
+    .then(function (r) { return r.json(); })
+    .then(function (r) { if (!r.ok) throw new Error(r.erro === 'link' ? 'Este link não vale mais.' : r.erro || 'Falha no servidor.'); return r; });
+}
+/* Pede uma vez e guarda em M; devolve null enquanto carrega e redesenha ao chegar. */
+function pedir(chave, acao, d) {
+  if (M[chave] !== undefined) return M[chave];
+  M[chave] = null;
+  api(acao, d).then(function (r) { M[chave] = r; desenhar(); }, function (e) { M[chave] = { erro: e.message || 'Sem conexão.' }; desenhar(); });
+  return null;
+}
+function espera(r, chave) {
+  if (!r) return '<p class="cheio">Carregando…</p>';
+  if (r.erro) return '<p class="aviso-fase">' + esc(r.erro === 'Failed to fetch' ? 'Sem conexão com o servidor.' : r.erro) +
+    ' <button class="acao leve" data-denovo="' + esc(chave) + '">Tentar de novo</button></p>';
+  return '';
+}
+function semServidor(o_que) {
+  return '<p class="aviso-fase">O servidor da 2.ª edição ainda não foi ligado a esta página. ' + o_que + ' passa a funcionar quando o autor implantar o servidor (uma vez só).</p>';
+}
+function pode(aba) { return EU.abas.indexOf(aba) >= 0; }
+
+var porTrilha = D.objetos.filter(function (o) { return o.freq === 'por trilha'; });
+var itens = {};                              /* cod -> item da matriz, com a Etapa */
+D.etapas.forEach(function (e) { e.itens.forEach(function (i) { i.etapa = e.n; itens[i.cod] = i; }); });
+function objeto(sigla) { return D.objetos.filter(function (o) { return o.sigla === sigla; })[0]; }
+function nomeItem(i) { return (i.aberta ? 'Aula Aberta ' + i.cod.slice(2) : i.cod) + ' · ' + i.titulo; }
+
+/* ---------- abas ---------- */
+function abas() {
+  var minhas = ABAS.filter(function (a) { return pode(a[0]); });
+  $('abas').style.gridTemplateColumns = 'repeat(' + minhas.length + ',1fr)';
+  $('abas').innerHTML = minhas.map(function (a) {
+    return '<button role="tab" data-aba="' + a[0] + '" aria-selected="' + (S.aba === a[0]) + '"><b>' + (ABAS.indexOf(a) + 1) + '</b>' + a[1] + '</button>';
+  }).join('');
+}
+function fichas(chave, lista) {
+  return '<div class="fichas">' + lista.map(function (f) {
+    return '<button data-ficha="' + chave + ':' + f[0] + '" aria-pressed="' + (S[chave] === f[0]) + '">' + esc(f[1]) + '</button>';
+  }).join('') + '</div>';
+}
+function tabela(linhas, numericas) {
+  var cols = Object.keys(linhas[0]);
+  return '<table><thead><tr>' + cols.map(function (c, i) { return '<th' + (numericas && i ? ' class="num"' : '') + '>' + esc(c) + '</th>'; }).join('') +
+    '</tr></thead><tbody>' + linhas.map(function (l) {
+      return '<tr>' + cols.map(function (c, i) { return '<td' + (numericas && i ? ' class="num"' : '') + '>' + esc(l[c]) + '</td>'; }).join('') + '</tr>';
+    }).join('') + '</tbody></table>';
+}
+
+/* ---------- 1 · Cadastro ---------- */
+function turmasFichas(r) {
+  if (!r.turmas.length) return '<p class="aviso-fase">Ainda não há turma cadastrada.</p>';
+  if (!r.turmas.some(function (t) { return t.turma === S.turma; })) S.turma = guarda('p2ed_turma') && r.turmas.some(function (t) { return t.turma === guarda('p2ed_turma'); }) ? guarda('p2ed_turma') : r.turmas[0].turma;
+  return '<div class="fichas">' + r.turmas.map(function (t) {
+    return '<button data-turma="' + esc(t.turma) + '" aria-pressed="' + (S.turma === t.turma) + '">' + esc(t.turma) + ' (' + t.n + ')</button>';
+  }).join('') + '</div>';
+}
+function nomeAluno(a, sub) {
+  var linhas = [];
+  if (a.sinal) linhas.push(a.adaptacao || 'adaptação não informada');
+  if (sub) linhas.push(sub);
+  return '<span class="nm">' + esc(a.nome) + (a.sinal ? '<span class="selo">plano individual</span>' : '') +
+    (linhas.length ? '<small>' + esc(linhas.join(' · ')) + '</small>' : '') + '</span>';
+}
+function limparAnalise() { Object.keys(M).forEach(function (k) { if (/^(ni|ne|pen|ag):/.test(k)) delete M[k]; }); }
+function cadEquipe() {
+  var h = '';
+  if (EU.perfil === 'autor' && API) {
+    var r = pedir('equipe', 'equipe_listar');
+    h += '<div class="cartao"><h3>Pessoas e links pessoais</h3>' + (espera(r, 'equipe') || (r.equipe.map(function (p) {
+      return '<div class="pessoa"><span class="nm"><b>' + esc(p.nome) + '</b><small>' + esc(perfilNome(p.perfil)) + (p.turmas.length ? ' · ' + esc(p.turmas.join(', ')) : '') +
+        (p.ativo ? (p.ultimo ? ' · último acesso ' + quando(p.ultimo) : ' · ainda não abriu') : ' · link revogado') + '</small></span>' +
+        (p.ativo && p.perfil !== 'autor' ? '<button data-revogar="' + esc(p.id) + '">' + (S.revogar === p.id ? 'Confirmar: revogar' : 'Revogar link') + '</button>' : '') + '</div>';
+    }).join('') +
+      '<h3 style="margin-top:16px">Criar link</h3><div class="dois"><div><label for="e-nome">Nome da pessoa</label><input type="text" id="e-nome" maxlength="80" autocomplete="off"></div>' +
+      '<div><label for="e-perfil">Perfil</label><select id="e-perfil">' + D.perfis.perfis.filter(function (p) { return p.id !== 'autor'; }).map(function (p) {
+        return '<option value="' + p.id + '">' + esc(p.nome) + '</option>'; }).join('') + '</select></div></div>' +
+      '<label for="e-turmas">Turmas do professor, separadas por vírgula (só para o perfil Professor)</label><input type="text" id="e-turmas" maxlength="120" autocomplete="off">' +
+      '<button class="acao" data-criar="1">Criar link pessoal</button>' +
+      (S.linkNovo ? '<div class="link-novo"><b>Link de ' + esc(S.linkNovo.nome) + '</b> (aparece só agora; envie só a essa pessoa):<br>' + esc(S.linkNovo.url) +
+        '<button class="acao" data-copiar="txt" data-txt="' + esc(S.linkNovo.url) + '">Copiar o link</button></div>' : ''))) + '</div>';
+  } else if (EU.perfil === 'autor') {
+    h += semServidor('A criação dos links pessoais');
+  }
+  h += '<h3 style="margin:16px 0 8px">O que cada perfil vê e faz</h3>' + D.perfis.perfis.map(function (p) {
+    var linhas = p.pode.map(function (x, i) { return x ? '<dt>' + (i + 1) + ' · ' + esc(D.perfis.abas[i]) + '</dt><dd>' + esc(x) + '</dd>' : ''; }).join('');
+    return '<div class="cartao"><h3>' + esc(p.nome) + (p.id === EU.perfil ? ' <span class="pilula rascunho">você</span>' : '') + '</h3><dl>' + linhas + '</dl></div>';
+  }).join('');
+  return h;
+}
+function cadTurmas() {
+  if (!API) return '<div class="cartao"><h3>Turmas e estudantes</h3><p>A lista vem do sistema acadêmico de 2027, por registro acadêmico, e mora só na planilha da coleta.</p>' +
+    '<p class="nota" style="margin-top:8px">Esta página nunca traz nome de estudante: os nomes aparecem só para quem abre o Painel com um link pessoal válido.</p></div>' + semServidor('O cadastro das turmas');
+  var h = '', t = pedir('turmas', 'turmas'), e = espera(t, 'turmas');
+  if (e) return e;
+  h += turmasFichas(t);
+  if (t.turmas.length) {
+    var chave = 'alu:' + S.turma, r = pedir(chave, 'alunos', { turma: S.turma }), napnee = EU.perfil === 'napnee' || EU.perfil === 'autor';
+    h += espera(r, chave) || ((napnee ? '<p class="nota" style="margin-bottom:8px">Toque num estudante para marcar ou editar o plano individual.</p>' : '') +
+      '<div class="lista">' + r.alunos.map(function (a) {
+        return napnee ? '<button class="alu" data-plano="' + a.ra + '">' + nomeAluno(a) + '</button>' : '<div class="alu">' + nomeAluno(a) + '</div>';
+      }).join('') + '</div>');
+  }
+  if (EU.perfil === 'autor') {
+    h += '<div class="cartao" style="margin-top:16px"><h3>Importar a lista do sistema acadêmico</h3><p class="nota">Uma linha por estudante: registro acadêmico; nome; turma. Quem já existe é atualizado; ninguém é apagado.</p>' +
+      '<label for="imp">Lista</label><textarea id="imp" style="min-height:120px" placeholder="0026001; Nome do Estudante; MIN1-27"></textarea>' +
+      '<button class="acao" data-importar="1">Importar</button></div>';
+  }
+  return h;
+}
+function cadastro() {
+  var todas = [['trilhas', 'Trilhas'], ['encontros', 'Encontros'], ['pesos', 'Pesos e prazos'], ['equipe', 'Equipe'], ['turmas', 'Turmas']];
+  var minhas = EU.perfil === 'autor' ? todas : EU.perfil === 'pedagogia' ? todas.filter(function (f) { return f[0] !== 'equipe'; }) : [todas[4]];
+  if (!minhas.some(function (f) { return f[0] === S.cad; })) S.cad = minhas[0][0];
+  var h = '<h2 class="titulo">Cadastro</h2><p class="lema">O que existe na 2.ª edição.</p>' + (minhas.length > 1 ? fichas('cad', minhas) : '');
+  if (S.cad === 'trilhas') {
+    var nT = 0, nA = 0;
+    D.etapas.forEach(function (e) { e.itens.forEach(function (i) { i.aberta ? nA++ : nT++; }); });
+    h += '<div class="numeros"><div><b>' + nT + '</b><span>trilhas</span></div><div><b>' + nA + '</b><span>Aulas Abertas</span></div>' +
+      '<div><b>' + D.encontros.length + '</b><span>encontros</span></div><div><b>' + D.objetos.length + '</b><span>objetos de aprendizagem</span></div>' +
+      '<div><b>100</b><span>pontos no ano</span></div></div><div class="etapas">' +
+      D.etapas.map(function (e) {
+        return '<section class="etapa E' + e.n + '"><header><b>Etapa ' + e.n + ' · ' + e.pontos + ' pontos</b><span>' + esc(e.nome) + '</span></header><ul>' +
+          e.itens.map(function (i) {
+            return '<li class="' + (i.aberta ? 'aberta' : '') + '"><span class="cod">' + (i.aberta ? 'Aula Aberta ' + i.cod.slice(2) : i.cod) + '</span><span><b>' +
+              esc(i.curto) + '</b><small>' + esc(i.titulo) + '</small><small>Livro: ' + esc(i.livro) + '</small></span></li>';
+          }).join('') + '</ul></section>';
+      }).join('') + '</div>';
+  } else if (S.cad === 'encontros') {
+    h += '<p class="aviso-fase">As datas dos 31 encontros saem do Calendário Acadêmico de 2027 e entram aqui com o Plano de Ensino de 2027. Por enquanto vale só a ordem.</p><div class="etapas" style="margin-top:14px">' +
+      D.etapas.map(function (e) {
+        var lista = D.encontros.filter(function (x) { return x.etapa === e.n; });
+        return '<section class="etapa E' + e.n + '"><header><b>Etapa ' + e.n + '</b><span>' + lista.length + ' encontros</span></header><ul>' +
+          lista.map(function (x) {
+            var rot = x.tipo === 'aberta' ? 'Aula Aberta ' + x.cod.slice(2) : x.tipo === 'trilha' ? x.cod : '';
+            return '<li class="' + (x.tipo === 'aberta' ? 'aberta' : '') + '"><span class="cod">' + x.n + '</span><span><b>' + esc((rot ? rot + ' · ' : '') + x.titulo) +
+              '</b><small>' + x.min + ' min · data a definir</small></span></li>';
+          }).join('') + '</ul></section>';
+      }).join('') + '</div>';
+  } else if (S.cad === 'pesos') {
+    h += '<div class="cartao"><h3>Quadro de pesos por Etapa</h3>' + tabela(D.pesos, true) + '</div>' +
+      '<div class="cartao"><h3>Prazos dos objetos que valem nota</h3>' + tabela(D.prazos) + '</div>' +
+      '<div class="cartao"><h3>As provas</h3><dl>' + D.provas.map(function (p) {
+        return '<dt>' + esc(p['Prova']) + ' · ' + esc(p['Vale']) + '</dt><dd>' + esc(p['Quem faz']) + '. ' + esc(p['Regra']) + '</dd>';
+      }).join('') + '</dl></div>';
+  } else if (S.cad === 'equipe') {
+    h += cadEquipe();
+  } else {
+    h += cadTurmas();
+  }
+  return h;
+}
+
+/* ---------- 2 · Produção ---------- */
+function casa(cod, sigla, cel) {
+  if (!cel) return '<span class="c na"></span>';
+  var o = objeto(sigla), e = ESTADO[cel.e];
+  return '<button class="c ' + cel.e + '" data-casa="' + cod + ':' + sigla + '" title="' + esc(o.nome) + ': ' + e[0] +
+    '" aria-label="' + esc(cod + ' · ' + o.nome + ' · ' + e[0]) + '"><span class="sg">' + sigla + '</span>' + e[1] + '</button>';
+}
+function quadro() {
+  var e = D.etapas[S.etapa - 1], cont = { nao: 0, prod: 0, espera: 0, ok: 0 };
+  e.itens.forEach(function (i) { Object.keys(D.quadro[i.cod]).forEach(function (s) { if (s !== 'C2') cont[D.quadro[i.cod][s].e]++; }); });
+  var h = '<div class="seletor">' + D.etapas.map(function (x) {
+    return '<button class="E' + x.n + '" data-etapa="' + x.n + '" aria-pressed="' + (S.etapa === x.n) + '">Etapa ' + x.n + '<small>' + esc(x.nome.split(',')[0]) + '</small></button>';
+  }).join('') + '</div><div class="legenda" aria-label="Legenda dos estados">' + Object.keys(ESTADO).map(function (k) {
+    return '<span><span class="c ' + k + '">' + ESTADO[k][1] + '</span>' + ESTADO[k][0] + ' <b>' + cont[k] + '</b></span>';
+  }).join('') + '</div>';
+  if (!D.pasta_2ed.existe) h += '<p class="aviso-fase" style="margin-bottom:12px">A pasta da 2.ª edição (<b>' + esc(D.pasta_2ed.rel) + '/</b>, proposta do Projeto Executivo) ainda não existe. Por isso todo objeto aparece como não iniciado.</p>';
+  h += '<div class="quadro E' + e.n + '"><div class="cab"><span></span><div class="casas">' +
+    porTrilha.map(function (o) { return '<span title="' + esc(o.nome) + '">' + o.sigla + '</span>'; }).join('') + '</div></div>' +
+    e.itens.map(function (i) {
+      var q = D.quadro[i.cod], c2 = ESTADO[q.C2.e][0];
+      return '<div class="lin ' + (i.aberta ? 'aberta' : '') + '"><div class="rot"><b>' + (i.aberta ? 'Aula Aberta ' + i.cod.slice(2) : i.cod) + '</b><span>' + esc(i.curto) +
+        '</span><button data-casa="' + i.cod + ':C2" title="Camada 2: ' + c2 + '"><span class="c ' + q.C2.e + '">' + ESTADO[q.C2.e][1] +
+        '</span>Camada 2<span class="pal">: ' + c2 + '</span></button></div><div class="casas">' +
+        porTrilha.map(function (o) { return casa(i.cod, o.sigla, q[o.sigla]); }).join('') + '</div></div>';
+    }).join('') + '</div>';
+  var pv = D.provas_estado['E' + e.n];
+  h += '<h3 style="margin-top:16px;font-size:16px">Provas da Etapa ' + e.n + '</h3><div class="provas">' + Object.keys(pv).map(function (s) {
+    return '<button data-casa="E' + e.n + ':' + s + '"><span class="c ' + pv[s].e + '">' + ESTADO[pv[s].e][1] + '</span>' + esc(objeto(s).nome) + '</button>';
+  }).join('') + '</div>';
+  return '<div class="cartao">' + h + '</div>';
+}
+
+function trazAlvo() {
+  var a = S.alvo;
+  if (a.tipo === 'site') return ['as regras das seções 6 (identidade visual) e 7 (navegação) do Projeto Executivo', 'a pergunta: quem vê e em que tela'];
+  if (a.tipo === 'outro') return ['só as perguntas gerais: objetivo, público, como se confere e o que fica fora'];
+  if (a.obj === 0) return ['entra depois de: ' + D.camada2.depois, 'portão: P0, no formulário digital', 'modelo e esforço: ' + D.camada2.modelo,
+    'protocolo: ' + D.camada2.protocolo, 'sete campos: ' + D.camada2.campos.map(function (c) { return c.campo; }).join(', ')];
+  var o = D.objetos[a.obj - 1];
+  return ['deriva de: ' + o.deriva, 'entra depois de: ' + o.depois, 'portão: ' + o.portao, 'modelo e esforço: ' + o.modelo, 'protocolo: ' + o.protocolo,
+    o.tempo + (o.min !== '—' ? ' · ' + o.min + ' min' : '') + ' · ' + o.formato, 'vale nota: ' + o.nota];
+}
+function ondeOpcoes() {
+  var a = S.alvo, o = a.obj ? D.objetos[a.obj - 1] : null, op = [];
+  if (!o || o.freq === 'por trilha') {
+    D.etapas.forEach(function (e) { e.itens.forEach(function (i) {
+      if (o && i.aberta && D.abertas[i.cod].objetos.indexOf(o.sigla) < 0) return;
+      op.push([i.cod, nomeItem(i) + ' (Etapa ' + e.n + ')']);
+    }); });
+  } else if (o.freq.indexOf('anual') === 0) op.push(['ano', 'o ano letivo']);
+  else D.etapas.forEach(function (e) { if (o.sigla === 'RE' && e.n === 3) return; op.push(['E' + e.n, 'Etapa ' + e.n + ' · ' + e.nome]); });
+  if (!op.some(function (x) { return x[0] === a.onde; })) a.onde = op[0][0];
+  return op;
+}
+function pedido() {
+  var a = S.alvo, l = ['Faça a entrevista (skill entrevista-autor). Disciplina: FC1 · 2.ª edição (2027).'], slug;
+  if (a.tipo === 'site') { l.push('Alvo: site — ' + D.partes_site[a.parte] + '.'); slug = 'site-2ed-' + D.partes_site[a.parte]; }
+  else if (a.tipo === 'outro') { l.push('Alvo: outro.'); slug = 'outro-2ed-assunto'; }
+  else {
+    var o = a.obj ? D.objetos[a.obj - 1] : { nome: 'Camada 2', sigla: 'Camada2' }, onde = ondeOpcoes().filter(function (x) { return x[0] === a.onde; })[0];
+    l.push('Alvo: objeto — ' + o.nome + (a.obj ? ' (' + o.sigla + ')' : '') + ' · ' + onde[1] + '.');
+    slug = 'oa-2ed-' + a.onde + '-' + o.sigla;
+  }
+  l.push('O Painel já traz (Projeto Executivo ' + D.fonte + '):');
+  trazAlvo().forEach(function (t) { l.push('- ' + t); });
+  var r = [['Objetivo', a.objetivo], ['Como eu confiro', a.confere], ['Fora do escopo', a.fora]].filter(function (x) { return x[1].trim(); });
+  if (r.length) { l.push('Respostas do formulário curto:'); r.forEach(function (x) { l.push('- ' + x[0] + ': ' + x[1].trim()); }); }
+  slug = slug.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  l.push('Não pergunte o que já está acima. Grave o briefing como PRE-' + slug + '-AAAA-MM-DD.md em _planejamento/_pre/ e, depois, rode gerar_painel_2ed.py.');
+  return l.join('\n');
+}
+function abrirAlvo() {
+  var a = S.alvo, h = '<div class="cartao"><h3>Abrir alvo</h3><div class="tres" role="group" aria-label="Tipo de alvo">' +
+    [['site', 'Site'], ['objeto', 'Objeto'], ['outro', 'Outro']].map(function (t) {
+      return '<button data-tipo="' + t[0] + '" aria-pressed="' + (a.tipo === t[0]) + '">' + t[1] + '</button>';
+    }).join('') + '</div>';
+  if (a.tipo === 'site') {
+    h += '<label for="f-parte">Parte do site</label><select id="f-parte" data-campo="parte">' + D.partes_site.map(function (p, i) {
+      return '<option value="' + i + '"' + (a.parte === i ? ' selected' : '') + '>' + esc(p) + '</option>'; }).join('') + '</select>';
+  } else if (a.tipo === 'objeto') {
+    h += '<label for="f-obj">Objeto</label><select id="f-obj" data-campo="obj"><option value="0"' + (a.obj === 0 ? ' selected' : '') + '>0 · Camada 2</option>' +
+      D.objetos.map(function (o) { return '<option value="' + o.n + '"' + (a.obj === o.n ? ' selected' : '') + '>' + o.n + ' · ' + esc(o.nome) + ' (' + o.sigla + ')</option>'; }).join('') +
+      '</select><label for="f-onde">Trilha ou Etapa</label><select id="f-onde" data-campo="onde">' + ondeOpcoes().map(function (x) {
+        return '<option value="' + x[0] + '"' + (a.onde === x[0] ? ' selected' : '') + '>' + esc(x[1]) + '</option>'; }).join('') + '</select>';
+  }
+  h += '<div class="traz E' + S.etapa + '"><b>O Painel já traz</b><ul>' + trazAlvo().map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>' +
+    '<label for="f-objetivo">Objetivo, em uma frase (opcional)</label><textarea id="f-objetivo" data-campo="objetivo">' + esc(a.objetivo) + '</textarea>' +
+    '<label for="f-confere">Como você confere (opcional)</label><textarea id="f-confere" data-campo="confere">' + esc(a.confere) + '</textarea>' +
+    '<label for="f-fora">O que fica fora (opcional)</label><textarea id="f-fora" data-campo="fora">' + esc(a.fora) + '</textarea>' +
+    '<button class="acao" data-copiar="pedido">Copiar pedido para o Claude</button>' +
+    '<p class="nota" style="margin-top:8px">Cole no Claude Code: ele faz a entrevista curta e grava o briefing.</p><pre id="previa">' + esc(pedido()) + '</pre></div>';
+  return h;
+}
+function briefings() {
+  var local = location.protocol === 'file:';
+  return '<div class="cartao"><h3>Briefings abertos</h3>' + (D.briefings.length ? D.briefings.slice().reverse().map(function (b) {
+    return '<div class="brief"><b>' + esc(b.titulo) + '</b><small>' + esc(b.nome) + '</small><span class="pilula ' + b.status + '">' + b.status + '</span><div class="botoes" style="margin-top:8px">' +
+      (b.status === 'rascunho' ? '<button data-copiar="txt" data-txt="Aprovado: ' + esc(b.nome) + '">Copiar “aprovado”</button>'
+        : '<button data-copiar="txt" data-txt="Execute o briefing ' + esc(b.nome) + '">Copiar “executar”</button>') +
+      (local ? '<a href="' + esc(b.rel) + '">Abrir o arquivo</a>' : '') + '</div></div>';
+  }).join('') : '<p class="nota">Nenhum briefing aberto.</p>') + '</div>';
+}
+function producaoResumo() {
+  var est = Object.keys(ESTADO);
+  return '<h2 class="titulo">Produção</h2><p class="lema">Em que ponto está a produção de cada Etapa.</p><div class="etapas">' + D.etapas.map(function (e) {
+    var c = { nao: 0, prod: 0, espera: 0, ok: 0 }, total = 0;
+    e.itens.forEach(function (i) { Object.keys(D.quadro[i.cod]).forEach(function (s) { if (s !== 'C2') { c[D.quadro[i.cod][s].e]++; total++; } }); });
+    return '<section class="etapa E' + e.n + '"><header><b>Etapa ' + e.n + '</b><span>' + esc(e.nome) + '</span></header><ul>' + est.map(function (k) {
+      return '<li><span class="cod">' + c[k] + '</span><span><b>' + ESTADO[k][0] + '</b><small>de ' + total + ' objetos de aprendizagem</small></span></li>';
+    }).join('') + '</ul></section>';
+  }).join('') + '</div>';
+}
+function producao() {
+  if (EU.perfil !== 'autor') return producaoResumo();
+  var h = '<h2 class="titulo">Produção</h2><p class="lema">Abrir, acompanhar e aprovar alvos.</p>' +
+    fichas('prod', [['quadro', 'Quadro'], ['alvo', 'Abrir alvo'], ['briefings', 'Briefings (' + D.briefings.length + ')']]);
+  if (S.prod === 'briefings') return h + briefings();
+  if (largo()) return h + '<div class="duas"><div>' + quadro() + '</div><div>' + abrirAlvo() + '</div></div>';
+  return h + (S.prod === 'quadro' ? quadro() : abrirAlvo());
+}
+
+/* ---------- 3 · Coleta ---------- */
+function itensEntrega() {
+  var op = [];
+  D.etapas.forEach(function (e) {
+    e.itens.forEach(function (i) { op.push([i.cod + '-FA', (i.aberta ? 'Aula Aberta ' + i.cod.slice(2) : i.cod) + ' · Folha de Atividades · ' + i.curto]); });
+    op.push(['E' + e.n + '-TB1', 'Etapa ' + e.n + ' · Trabalho 1']); op.push(['E' + e.n + '-TB2', 'Etapa ' + e.n + ' · Trabalho 2']);
+  });
+  return op;
+}
+function coleta() {
+  var h = '<h2 class="titulo">Coleta</h2><p class="lema">O que está chegando.</p>';
+  if (!API) return h + semServidor('O registro de entregas e de presença');
+  var vistas = [];
+  if (EU.perfil !== 'professor') vistas.push(['entregas', 'Entregas']);
+  if (EU.perfil !== 'monitoria') vistas.push(['presenca', 'Presença']);
+  if (!vistas.some(function (v) { return v[0] === S.col; })) S.col = vistas[0][0];
+  if (vistas.length > 1) h += fichas('col', vistas);
+  var t = pedir('turmas', 'turmas'), e = espera(t, 'turmas');
+  if (e) return h + e;
+  if (EU.perfil === 'napnee') h += '<p class="nota" style="margin-bottom:10px">Aparecem só os estudantes com plano individual.</p>';
+  if (S.col === 'entregas') {
+    h += '<label for="c-item">O que foi entregue</label><select id="c-item" data-sel="item">' + itensEntrega().map(function (o) {
+      return '<option value="' + o[0] + '"' + (S.item === o[0] ? ' selected' : '') + '>' + esc(o[1]) + '</option>'; }).join('') + '</select>';
+  } else {
+    h += '<label for="c-enc">Encontro</label><select id="c-enc" data-sel="encontro">' + D.encontros.map(function (x) {
+      return '<option value="' + x.n + '"' + (S.encontro === x.n ? ' selected' : '') + '>' + x.n + ' · ' + esc((x.tipo === 'trilha' ? x.cod + ' · ' : x.tipo === 'aberta' ? 'Aula Aberta ' + x.cod.slice(2) + ' · ' : '') + x.titulo) + '</option>'; }).join('') + '</select>';
+  }
+  h += '<label>Turma</label>' + turmasFichas(t);
+  if (!t.turmas.length) return h;
+  var ent = S.col === 'entregas', chave = (ent ? 'ent:' + S.item : 'pre:' + S.encontro) + ':' + S.turma;
+  var r = pedir(chave, ent ? 'entregas' : 'presenca', ent ? { item: S.item, turma: S.turma } : { encontro: S.encontro, turma: S.turma });
+  e = espera(r, chave);
+  if (e) return h + e;
+  if (!r.lista.length) return h + '<p class="cheio">Nenhum estudante nesta turma.</p>';
+  var feitos = r.lista.filter(function (a) { return ent ? a.entregue : a.estado === 'P'; }).length;
+  h += '<div class="conta">' + feitos + ' de ' + r.lista.length + (ent ? ' entregaram' : ' presentes') +
+    (!ent && r.pode_registrar && r.lista.some(function (a) { return !a.estado; }) ? '<button data-todos="1">Marcar os demais como presentes</button>' : '') + '</div><div class="lista">' +
+    r.lista.map(function (a) {
+      var on = ent ? a.entregue : a.estado === 'P', falta = !ent && a.estado === 'F';
+      var st = ent ? (a.entregue ? '✓ entregue' : '—') : (a.estado === 'P' ? '✓ presente' : falta ? 'faltou' : '—');
+      var dentro = nomeAluno(a) + '<span class="st">' + st + '</span>';
+      return r.pode_registrar ? '<button class="alu' + (on ? ' on' : '') + (falta ? ' falta' : '') + '" data-marca="' + a.ra + '" aria-pressed="' + on + '">' + dentro + '</button>'
+        : '<div class="alu' + (on ? ' on' : '') + (falta ? ' falta' : '') + '">' + dentro + '</div>';
+    }).join('') + '</div>';
+  if (r.pode_registrar) h += '<p class="nota" style="margin-top:10px">' + (ent ? 'Toque no nome para registrar a entrega; toque de novo para desfazer.' : 'Toque no nome: presente, faltou, sem marca.') + '</p>';
+  return h;
+}
+
+/* ---------- 5 · Relatos ---------- */
+function relatos() {
+  var h = '<h2 class="titulo">Relatos</h2><p class="lema">Ouvir a equipe.</p>';
+  if (!API) return h + semServidor('O envio de relatos em texto e em áudio');
+  var r = pedir('relatos', 'relatos'), tipos = [['relato', 'Relato']];
+  if (EU.perfil === 'autor' || EU.perfil === 'professor') tipos.push(['aula', 'Anotação depois da aula']);
+  if (EU.perfil === 'autor') tipos.push(['aviso', 'Aviso à equipe']);
+  if (r && r.avisos && r.avisos.length) h += r.avisos.slice(0, 3).map(function (a) {
+    return '<div class="aviso-eq"><small>Aviso do autor · ' + quando(a.quando) + '</small>' + esc(a.texto) + '</div>'; }).join('');
+  h += '<div class="cartao"><h3>Enviar</h3>';
+  if (tipos.length > 1) h += '<label for="r-tipo">O que é</label><select id="r-tipo" data-rel="tipo">' + tipos.map(function (t) {
+    return '<option value="' + t[0] + '"' + (S.rel.tipo === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>';
+  if (S.rel.tipo === 'aula') h += '<label for="r-enc">Encontro</label><select id="r-enc" data-rel="encontro">' + D.encontros.map(function (x) {
+    return '<option value="' + x.n + '"' + (S.rel.encontro === x.n ? ' selected' : '') + '>' + x.n + ' · ' + esc(x.titulo) + '</option>'; }).join('') + '</select>';
+  h += '<label for="r-texto">Texto' + (S.rel.tipo === 'aviso' ? '' : ' (opcional, se for gravar áudio)') + '</label><textarea id="r-texto" data-rel="texto" maxlength="4000" style="min-height:96px">' + esc(S.rel.texto) + '</textarea>';
+  if (S.grav) h += '<div class="gravando" role="status"><i></i>Gravando… <span id="g-tempo">0:00</span> (até 2 min)</div>' +
+    '<button class="acao" data-gravar="parar">Parar e enviar</button><button class="acao leve" data-gravar="cancelar">Cancelar a gravação</button>';
+  else h += (S.rel.tipo !== 'aviso' ? '<button class="acao leve" data-gravar="iniciar">Gravar áudio</button>' : '') + '<button class="acao" data-enviar="1">Enviar</button>';
+  h += '</div><div class="cartao"><h3>' + (EU.perfil === 'autor' ? 'Relatos recebidos' : 'Os seus relatos') + '</h3>' + (espera(r, 'relatos') || (r.relatos.length ? r.relatos.map(function (x) {
+    return '<div class="relato"><small>' + quando(x.quando) + (x.perfil ? ' · ' + esc(perfilNome(x.perfil)) + ' · ' + esc(x.nome) : '') +
+      (x.tipo === 'aula' ? ' · anotação do encontro ' + esc(x.encontro) : '') + '</small>' + (x.texto ? '<p>' + esc(x.texto) + '</p>' : '') +
+      (x.tem_audio ? (x.audio && /^https:/.test(x.audio) ? '<a href="' + esc(x.audio) + '" target="_blank" rel="noopener">Ouvir o áudio</a>' : '<small>áudio enviado</small>') : '') + '</div>';
+  }).join('') : '<p class="nota">Nenhum relato ainda.</p>')) + '</div>';
+  return h;
+}
+
+/* ---------- porta de entrada (sem link valido) ---------- */
+function portao(titulo, msg, denovo) {
+  $('abas').innerHTML = ''; $('perfil').textContent = '';
+  $('main').innerHTML = '<div class="portao"><h2>' + esc(titulo) + '</h2><p class="lema">' + esc(msg) + '</p>' +
+    (denovo ? '<button class="acao" data-entrar="1">Tentar de novo</button>' : '') + '</div>';
+}
+
+/* ---------- 4 · Análise ---------- */
+var PARTES = { PE1: 'Prova Escrita, Parte 1', PE2: 'Prova Escrita, Parte 2', TB1: 'Trabalho 1', TB2: 'Trabalho 2', RE: 'Recuperação' };
+var OBJ_NOTA = ['PP', 'TN', 'FA', 'PR', 'TM', 'TC'];
+function pt(x) { return (Math.round(x * 100) / 100).toFixed(2).replace(/0$/, '').replace('.', ','); }
+function nomeObj(s) { var o = objeto(s); return o ? o.nome : s; }
+function nomeDoItem(cod) {
+  var p = cod.split('-');
+  if (/^E\d$/.test(p[0])) return 'Etapa ' + p[0].slice(1) + ' · ' + PARTES[p[1]];
+  return (/^AA/.test(p[0]) ? 'Aula Aberta ' + p[0].slice(2) : p[0]) + ' · ' + nomeObj(p[1]);
+}
+function etapasFichas() {
+  return '<div class="fichas">' + D.etapas.map(function (e) {
+    return '<button data-anaetapa="' + e.n + '" aria-pressed="' + (S.anaEtapa === e.n) + '">Etapa ' + e.n + '</button>'; }).join('') + '</div>';
+}
+function itemDaNota() {
+  var partes = /^E/.test(S.nOnde) ? ['PE1', 'PE2', 'TB1', 'TB2'].concat(S.nOnde === 'E3' ? [] : ['RE']) : OBJ_NOTA;
+  if (partes.indexOf(S.nObj) < 0) S.nObj = partes[0];
+  return { partes: partes, cod: S.nOnde + '-' + S.nObj };
+}
+function anaPendencias() {
+  var t = pedir('turmas', 'turmas'), e = espera(t, 'turmas'), h = '';
+  if (e) return e;
+  if (EU.perfil === 'napnee') h += '<p class="nota" style="margin-bottom:10px">Aparecem só os estudantes com plano individual.</p>';
+  h += '<label>Turma</label>' + turmasFichas(t);
+  if (!t.turmas.length) return h;
+  var chave = 'pen:' + S.turma, r = pedir(chave, 'pendencias', { turma: S.turma });
+  e = espera(r, chave);
+  if (e) return h + e;
+  if (!r.lista.length) return h + '<p class="cheio">Nenhum estudante nesta turma.</p>';
+  if (!r.cobrados.length && !r.chamadas) return h + '<p class="aviso-fase">Ainda não há entrega, nota nem chamada registrada nesta turma.</p>';
+  var com = r.lista.filter(function (a) { return a.pend.length || (a.faltas && a.faltas.length); }).length;
+  var ordem = r.lista.slice().sort(function (a, b) { return b.pend.length - a.pend.length || (a.faltas ? b.faltas.length - a.faltas.length : 0); });
+  return h + '<div class="conta">' + com + ' de ' + r.lista.length + (r.chamadas === undefined ? ' com pendência' : ' com pendência ou falta') + '</div><div class="lista">' +
+    ordem.map(function (a) {
+      var n = a.pend.length, f = a.faltas ? a.faltas.length : 0;
+      var sub = a.faltas ? (f ? f + (f === 1 ? ' falta' : ' faltas') : 'sem falta') + (a.frequencia !== null ? ' · frequência ' + a.frequencia + '%' : '') : '';
+      return '<button class="alu' + (n ? ' falta' : '') + '" data-pend="' + a.ra + '">' + nomeAluno(a, sub) +
+        '<span class="st">' + (n ? n + (n === 1 ? ' pendência' : ' pendências') : 'em dia') + '</span></button>';
+    }).join('') + '</div><p class="nota" style="margin-top:10px">Toque no nome para ver o que falta. Conta o que já foi cobrado na turma: item com entrega ou nota de alguém.</p>';
+}
+function anaLancar() {
+  var it = itemDaNota(), h = '<div class="dois"><div><label for="n-onde">Trilha ou prova</label><select id="n-onde" data-sel="nOnde">' +
+    D.etapas.map(function (e) {
+      return e.itens.filter(function (i) { return !i.aberta; }).map(function (i) {
+        return '<option value="' + i.cod + '"' + (S.nOnde === i.cod ? ' selected' : '') + '>' + i.cod + ' · ' + esc(i.curto) + '</option>'; }).join('') +
+        '<option value="E' + e.n + '"' + (S.nOnde === 'E' + e.n ? ' selected' : '') + '>Provas da Etapa ' + e.n + '</option>';
+    }).join('') + '</select></div><div><label for="n-obj">O que se lança</label><select id="n-obj" data-sel="nObj">' + it.partes.map(function (s) {
+      return '<option value="' + s + '"' + (S.nObj === s ? ' selected' : '') + '>' + esc(PARTES[s] || nomeObj(s)) + '</option>'; }).join('') + '</select></div></div>';
+  var t = pedir('turmas', 'turmas'), e = espera(t, 'turmas');
+  if (e) return h + e;
+  h += '<label>Turma</label>' + turmasFichas(t);
+  if (!t.turmas.length) return h;
+  var chave = 'ni:' + it.cod + ':' + S.turma, r = pedir(chave, 'notas_item', { item: it.cod, turma: S.turma });
+  e = espera(r, chave);
+  if (e) return h + e;
+  if (S.rasc.chave !== chave) S.rasc = { chave: chave, v: {} };
+  var lanc = r.lista.filter(function (a) { return a.pontos !== null; }).length;
+  return h + '<div class="conta">' + lanc + ' de ' + r.lista.length + ' com nota · vale de 0 a ' + pt(r.maximo) + '</div><div class="lista">' + r.lista.map(function (a) {
+    var v = S.rasc.v.hasOwnProperty(a.ra) ? S.rasc.v[a.ra] : (a.pontos === null ? '' : pt(a.pontos));
+    return '<div class="alu">' + nomeAluno(a, a.entregue ? 'entregue' : '') + '<input class="pt" type="text" inputmode="decimal" maxlength="6" data-nota="' + a.ra +
+      '" value="' + esc(v) + '" aria-label="Nota de ' + esc(a.nome) + '"></div>';
+  }).join('') + '</div><button class="acao" data-gravarnotas="' + esc(chave) + '">Gravar notas</button>' +
+    '<p class="nota" style="margin-top:10px">Campo vazio = sem nota. Só o que você mudou é gravado; o último lançamento vale.</p>';
+}
+function anaEtapa() {
+  var t = pedir('turmas', 'turmas'), e = espera(t, 'turmas'), h = '<label>Etapa</label>' + etapasFichas();
+  if (e) return h + e;
+  h += '<label>Turma</label>' + turmasFichas(t);
+  if (!t.turmas.length) return h;
+  var chave = 'ne:' + S.anaEtapa + ':' + S.turma, r = pedir(chave, 'notas_etapa', { etapa: S.anaEtapa, turma: S.turma });
+  e = espera(r, chave);
+  if (e) return h + e;
+  var abaixo = r.lista.filter(function (a) { return a.abaixo; }).length, sem = r.lista.filter(function (a) { return a.sem_prova; }).length;
+  return h + '<div class="conta">Vale ' + pt(r.total) + ' · mínimo ' + pt(r.minimo) + ' · ' + abaixo + ' abaixo do mínimo' + (sem ? ' · ' + sem + ' sem prova lançada' : '') + '</div><div class="lista">' +
+    r.lista.map(function (a) {
+      var sub = 'trilhas ' + pt(a.trilhas) + ' · prova ' + pt(a.prova) + (a.abertas ? ' · Aulas Abertas ' + pt(a.abertas) : '') +
+        (a.nota > a.soma ? ' · com a Recuperação' : '') + (a.sem_prova ? ' · sem prova lançada' : a.abaixo ? ' · abaixo do mínimo' : '');
+      return '<button class="alu' + (a.abaixo ? ' falta' : '') + '" data-notaaluno="' + a.ra + '">' + nomeAluno(a, sub) + '<span class="st grande">' + pt(a.nota) + '</span></button>';
+    }).join('') + '</div><button class="acao" data-copiarnotas="' + esc(chave) + '">Copiar as notas para lançar no sistema acadêmico</button>' +
+    '<p class="nota" style="margin-top:10px">A nota é parcial enquanto houver lançamento por fazer. O lançamento no sistema acadêmico continua manual.</p>';
+}
+function anaTurmas() {
+  var chave = 'ag:' + S.anaEtapa, r = pedir(chave, 'agregados', { etapa: S.anaEtapa }), h = '<label>Etapa</label>' + etapasFichas(), e = espera(r, chave);
+  if (e) return h + e;
+  if (!r.turmas.length) return h + '<p class="aviso-fase">Ainda não há turma cadastrada.</p>';
+  function pc(v) { return v === null ? 'sem registro' : v + '%'; }
+  return h + '<div class="etapas" style="margin-top:14px">' + r.turmas.map(function (t) {
+    return '<div class="cartao"><h3>' + esc(t.turma) + ' · ' + t.estudantes + ' estudantes</h3><dl>' +
+      '<dt>Participação no que já foi cobrado</dt><dd>' + pc(t.participacao) + (t.cobrados ? ' (' + t.cobrados + (t.cobrados === 1 ? ' item' : ' itens') + ')' : '') + '</dd>' +
+      '<dt>Frequência</dt><dd>' + pc(t.frequencia) + '</dd>' +
+      '<dt>Média da nota da Etapa</dt><dd>' + pt(t.media) + ' de ' + pt(r.total) + '</dd>' +
+      '<dt>Abaixo de ' + pt(r.minimo) + ' (60%)</dt><dd>' + t.abaixo + ' de ' + t.estudantes + '</dd>' +
+      '<dt>Com a Prova Escrita lançada</dt><dd>' + t.com_prova + ' de ' + t.estudantes + '</dd></dl>' +
+      '<h3 style="margin-top:12px">Participação por objeto</h3>' + OBJ_NOTA.map(function (s) {
+        var v = t.objetos[s];
+        return '<div class="barra"><span>' + esc(nomeObj(s)) + '</span><b>' + pc(v) + '</b><i><u style="width:' + (v || 0) + '%"></u></i></div>'; }).join('') + '</div>';
+  }).join('') + '</div><p class="nota">Números por turma, sem nomes. A nota é parcial enquanto houver lançamento por fazer.</p>';
+}
+function analise() {
+  var h = '<h2 class="titulo">Análise</h2><p class="lema">Decidir com os dados.</p>';
+  if (!API) return h + semServidor('As pendências por estudante e a nota da Etapa');
+  var vistas = EU.perfil === 'diretoria' ? [['turmas', 'Por turma']] : [['pend', 'Pendências']];
+  if (EU.perfil === 'autor' || EU.perfil === 'professor') vistas.push(['lancar', 'Lançar notas'], ['etapa', 'Nota da Etapa']);
+  if (EU.perfil === 'autor') vistas.push(['turmas', 'Por turma']);
+  if (!vistas.some(function (v) { return v[0] === S.ana; })) S.ana = vistas[0][0];
+  if (vistas.length > 1) h += fichas('ana', vistas);
+  return h + (S.ana === 'pend' ? anaPendencias() : S.ana === 'lancar' ? anaLancar() : S.ana === 'etapa' ? anaEtapa() : anaTurmas());
+}
+function folhaAluno(titulo, sub, corpo) {
+  var d = $('folha');
+  d.className = 'folha';
+  d.innerHTML = '<header style="background:var(--noite)"><b id="folha-t">' + esc(titulo) + '</b><span>' + esc(sub) + '</span></header><div class="corpo">' + corpo +
+    '<button class="acao leve" data-fechar="1">Fechar</button></div>';
+  d.showModal();
+}
+function folhaPend(ra) {
+  var a = M['pen:' + S.turma].lista.filter(function (x) { return x.ra === ra; })[0];
+  function lista(tit, itens) { return '<h3 style="margin:12px 0 4px">' + tit + '</h3>' + (itens.length ? '<ul style="margin:0;padding-left:20px">' + itens.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' : '<p class="nota">Nada.</p>'); }
+  folhaAluno(a.nome, a.turma + (a.sinal ? ' · plano individual: ' + (a.adaptacao || 'adaptação não informada') : ''),
+    lista('Pendências', a.pend.map(nomeDoItem)) + (a.faltas ? lista('Faltas', a.faltas.map(function (n) {
+      var x = D.encontros[n - 1]; return 'Encontro ' + n + ' · ' + x.titulo; })) + (a.frequencia !== null ? '<p class="nota" style="margin-top:8px">Frequência nos encontros com chamada: ' + a.frequencia + '%.</p>' : '') : ''));
+}
+function folhaNota(ra) {
+  var r = M['ne:' + S.anaEtapa + ':' + S.turma], a = r.lista.filter(function (x) { return x.ra === ra; })[0];
+  folhaAluno(a.nome, a.turma + ' · Etapa ' + r.etapa, '<dl><dt>Trilhas (até ' + pt(r.total - r.prova) + ')</dt><dd>' + pt(a.trilhas) + '</dd>' +
+    '<dt>Prova Escrita com os Trabalhos (até ' + pt(r.prova) + ')</dt><dd>' + (a.sem_prova ? pt(a.prova) + ' · falta lançar parte da prova' : pt(a.prova)) + '</dd>' +
+    '<dt>Aulas Abertas</dt><dd>' + pt(a.abertas) + '</dd><dt>Soma (até ' + pt(r.total) + ')</dt><dd>' + pt(a.soma) + '</dd>' +
+    (a.recuperacao !== null ? '<dt>Recuperação (vale a maior nota, com teto de ' + pt(r.minimo) + ')</dt><dd>' + pt(a.recuperacao) + '</dd>' : '') +
+    '<dt>Nota da Etapa</dt><dd><b>' + pt(a.nota) + '</b>' + (a.abaixo ? ' · abaixo do mínimo de ' + pt(r.minimo) : '') + '</dd></dl>');
+}
+function gravarNotas(chave) {
+  var r = M[chave], item = chave.split(':')[1], mudou = [], ruim = false;
+  [].forEach.call(document.querySelectorAll('input[data-nota]'), function (el) {
+    var v = el.value.trim().replace(',', '.'), a = r.lista.filter(function (x) { return x.ra === el.dataset.nota; })[0];
+    if (ruim) return;
+    if (v !== '' && (!/^\d{1,3}(\.\d{1,2})?$/.test(v) || parseFloat(v) > r.maximo)) { ruim = a.nome; el.focus(); return; }
+    if (v === '' ? a.pontos !== null : parseFloat(v) !== a.pontos) mudou.push({ ra: a.ra, pontos: v });
+  });
+  if (ruim) { recado('Nota de ' + ruim + ': use um número de 0 a ' + pt(r.maximo) + '.'); return; }
+  if (!mudou.length) { recado('Nada mudou.'); return; }
+  recado('Gravando…');
+  api('notas_lancar', { item: item, notas: mudou }).then(function (x) {
+    limparAnalise();
+    S.rasc = { chave: '', v: {} };
+    recado(x.n + (x.n === 1 ? ' nota gravada.' : ' notas gravadas.')); desenhar();
+  }, function (e) { recado(e.message); });
+}
+
+/* ---------- folha de detalhe de uma casa ---------- */
+function folha(cod, sigla) {
+  var prova = /^E\d$/.test(cod), c2 = sigla === 'C2';
+  var cel = prova ? D.provas_estado[cod][sigla] : D.quadro[cod][sigla], e = ESTADO[cel.e];
+  var o = c2 ? { nome: 'Camada 2', deriva: '', depois: D.camada2.depois, portao: 'P0', modelo: D.camada2.modelo, protocolo: D.camada2.protocolo } : objeto(sigla);
+  var onde = prova ? 'Etapa ' + cod.slice(1) : nomeItem(itens[cod]), et = prova ? +cod.slice(1) : itens[cod].etapa;
+  var portao = (o.portao.match(/P\d/) || [c2 ? 'P0' : 'P4'])[0];
+  var h = '<header class="E' + et + '"><b id="folha-t">' + esc(o.nome) + '</b><span>' + esc(onde) + '</span></header><div class="corpo">' +
+    '<div class="estado"><span class="c ' + cel.e + '">' + e[1] + '</span>' + e[0] + '</div><dl>' +
+    (o.deriva ? '<dt>Deriva de</dt><dd>' + esc(o.deriva) + '</dd>' : '') +
+    '<dt>Entra depois de</dt><dd>' + esc(o.depois) + '</dd><dt>Portão</dt><dd>' + esc(o.portao) + '</dd>' +
+    '<dt>Modelo e esforço</dt><dd>' + esc(o.modelo) + '</dd><dt>Protocolo</dt><dd>' + esc(o.protocolo) + '</dd>' +
+    (cel.arq ? '<dt>Arquivo</dt><dd>' + esc(cel.arq) + '</dd>' : '') + '</dl>' +
+    (cel.e === 'espera' ? '<button class="acao" data-copiar="txt" data-txt="Aprovado: portão ' + portao + ' — ' + esc(o.nome) + ' · ' + esc(onde) +
+      ' (FC1, 2.ª edição). Registre em Trilhas/_painel2/portoes-2ed.json e rode gerar_painel_2ed.py.">Copiar aprovação do portão ' + portao + '</button>' : '') +
+    (cel.e !== 'ok' ? '<button class="acao' + (cel.e === 'espera' ? ' leve' : '') + '" data-alvo="' + cod + ':' + sigla + '">Abrir alvo deste objeto</button>' : '') +
+    '<button class="acao leve" data-fechar="1">Fechar</button></div>';
+  var d = $('folha');
+  d.className = 'folha E' + et;
+  d.innerHTML = h;
+  d.showModal();
+}
+
+/* ---------- copiar ---------- */
+function recado(msg) { var r = $('recado'); r.textContent = msg; r.classList.add('vis'); clearTimeout(recado.t); recado.t = setTimeout(function () { r.classList.remove('vis'); }, 2600); }
+function copiar(texto, msg) {
+  function reserva() {
+    var t = document.createElement('textarea'); t.value = texto; t.style.position = 'fixed'; t.style.opacity = '0';
+    (document.querySelector('dialog[open]') || document.body).appendChild(t); t.select();
+    var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+    t.remove(); recado(ok ? msg : 'Não foi possível copiar. Selecione o texto e copie.');
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(texto).then(function () { recado(msg); }, reserva);
+  else reserva();
+}
+
+/* ---------- desenhar e eventos ---------- */
+/* ---------- plano individual (Napnee e Autor) ---------- */
+function folhaPlano(ra) {
+  var a = M['alu:' + S.turma].alunos.filter(function (x) { return x.ra === ra; })[0], d = $('folha');
+  d.className = 'folha';
+  d.innerHTML = '<header style="background:var(--noite)"><b id="folha-t">' + esc(a.nome) + '</b><span>' + esc(a.turma) + ' · plano individual</span></header><div class="corpo">' +
+    '<label for="p-tem">Tem plano individual?</label><select id="p-tem"><option value="">Não</option><option value="sim"' + (a.sinal ? ' selected' : '') + '>Sim</option></select>' +
+    '<label for="p-adap">Adaptação prática (todos os perfis veem)</label><input type="text" id="p-adap" maxlength="300" value="' + esc(a.adaptacao) + '" placeholder="Ex.: Prova Escrita Napnee, tempo ampliado">' +
+    '<label for="p-det">Detalhe do plano (só Napnee e Autor veem)</label><textarea id="p-det" maxlength="2000">' + esc(a.detalhe) + '</textarea>' +
+    '<button class="acao" data-salvar-plano="' + ra + '">Salvar</button><button class="acao leve" data-fechar="1">Fechar</button></div>';
+  d.showModal();
+}
+
+/* ---------- gravacao de audio (Relatos) ---------- */
+function gravarIniciar() {
+  if (!navigator.mediaDevices || !window.MediaRecorder) { recado('Este navegador não grava áudio. Envie o relato em texto.'); return; }
+  navigator.mediaDevices.getUserMedia({ audio: true }).then(function (fluxo) {
+    var mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].filter(function (m) { return MediaRecorder.isTypeSupported(m); })[0] || '';
+    var g = { fluxo: fluxo, partes: [], inicio: Date.now(), enviar: false };
+    g.rec = new MediaRecorder(fluxo, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined);
+    g.rec.ondataavailable = function (e) { if (e.data && e.data.size) g.partes.push(e.data); };
+    g.rec.onstop = function () {
+      clearInterval(g.relogio); fluxo.getTracks().forEach(function (t) { t.stop(); });
+      S.grav = null;
+      if (!g.enviar) { desenhar(); return; }
+      var blob = new Blob(g.partes, { type: g.rec.mimeType || mime || 'audio/webm' }), leitor = new FileReader();
+      leitor.onload = function () { enviarRelato({ b64: String(leitor.result).split(',')[1], mime: blob.type }); };
+      leitor.readAsDataURL(blob);
+    };
+    g.relogio = setInterval(function () {
+      var s = Math.floor((Date.now() - g.inicio) / 1000), el = $('g-tempo');
+      if (el) el.textContent = Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2);
+      if (s >= 120) gravarParar(true);
+    }, 500);
+    S.grav = g; g.rec.start(); desenhar('[data-gravar="parar"]');
+  }, function () { recado('Não foi possível usar o microfone. Verifique a permissão.'); });
+}
+function gravarParar(enviar) { if (S.grav && S.grav.rec.state !== 'inactive') { S.grav.enviar = enviar; S.grav.rec.stop(); } }
+function enviarRelato(audio) {
+  var d = { tipo: S.rel.tipo, texto: S.rel.texto, encontro: S.rel.encontro };
+  if (audio) d.audio = audio;
+  if (!audio && !S.rel.texto.trim()) { recado('Escreva o relato ou grave um áudio.'); desenhar(); return; }
+  recado('Enviando…');
+  api('relato_enviar', d).then(function () { S.rel.texto = ''; delete M.relatos; recado(d.tipo === 'aviso' ? 'Aviso enviado à equipe.' : 'Relato enviado.'); desenhar(); },
+    function (e) { recado(e.message); desenhar(); });
+}
+
+/* ---------- marcar entrega e presenca ---------- */
+function marcar(ra) {
+  var ent = S.col === 'entregas', chave = (ent ? 'ent:' + S.item : 'pre:' + S.encontro) + ':' + S.turma;
+  var a = M[chave].lista.filter(function (x) { return x.ra === ra; })[0], antes = ent ? a.entregue : a.estado, p;
+  if (ent) { a.entregue = !a.entregue; p = api('entrega_registrar', { ra: ra, item: S.item, situacao: a.entregue ? 'entregue' : 'desfeito' }); }
+  else { a.estado = a.estado === '' ? 'P' : a.estado === 'P' ? 'F' : ''; p = api('presenca_registrar', { ra: ra, encontro: S.encontro, estado: a.estado }); }
+  limparAnalise();
+  desenhar('[data-marca="' + ra + '"]');
+  p.catch(function (e) { if (ent) a.entregue = antes; else a.estado = antes; recado('Não gravou: ' + e.message); desenhar(); });
+}
+
+function desenhar(foco) {
+  abas();
+  $('main').innerHTML = (S.aba === 'cadastro' ? cadastro() : S.aba === 'producao' ? producao() : S.aba === 'coleta' ? coleta() : S.aba === 'relatos' ? relatos() : analise()) +
+    '<p class="rodape">Gerado em ' + esc(D.gerado) + ' a partir de ' + esc(D.fonte) + ' e do disco. Página gerada: não editar.' +
+    (API ? ' <button data-sair="1">Sair deste aparelho</button>' : '') + '</p>';
+  $('perfil').textContent = 'Perfil: ' + perfilNome(EU.perfil) + (EU.nome ? ' · ' + EU.nome : '');
+  if (foco) { var el = document.querySelector(foco); if (el) el.focus(); }
+}
+function entrar() {
+  var m = location.hash.match(/[#&]t=([A-Za-z0-9]{20,64})/);
+  if (m) { guarda('p2ed_t', m[1]); history.replaceState(null, '', location.pathname + location.search); }
+  if (!API) { EU = { perfil: 'autor', nome: '', turmas: [], abas: ABAS.map(function (a) { return a[0]; }) }; desenhar(); return; }
+  TOKEN = m ? m[1] : guarda('p2ed_t');
+  if (!TOKEN) { portao('Abra o Painel pelo seu link pessoal', 'Cada pessoa da equipe recebe do autor um link próprio. Sem ele, o Painel não mostra nada.'); return; }
+  portao('Entrando…', '');
+  api('eu').then(function (r) {
+    EU = r; M = {};
+    if (!pode(S.aba)) S.aba = EU.abas[0];
+    desenhar();
+  }, function (e) {
+    if (/link/.test(e.message)) { guarda('p2ed_t', null); portao('Este link não vale mais', 'Peça um link novo ao autor.'); }
+    else portao('Sem conexão', 'Não foi possível falar com o servidor do Painel.', true);
+  });
+}
+document.addEventListener('click', function (ev) {
+  var b = ev.target.closest('button'); if (!b) return;
+  var d = b.dataset;
+  if (d.aba) { S.aba = d.aba; desenhar('[data-aba="' + d.aba + '"]'); window.scrollTo(0, 0); }
+  else if (d.ficha) { var p = d.ficha.split(':'); S[p[0]] = p[1]; desenhar('[data-ficha="' + d.ficha + '"]'); }
+  else if (d.etapa) { S.etapa = +d.etapa; desenhar('[data-etapa="' + d.etapa + '"]'); }
+  else if (d.tipo) { S.alvo.tipo = d.tipo; desenhar('[data-tipo="' + d.tipo + '"]'); }
+  else if (d.casa) { var c = d.casa.split(':'); folha(c[0], c[1]); }
+  else if (d.fechar) { $('folha').close(); }
+  else if (d.alvo) {
+    var a = d.alvo.split(':');
+    S.alvo.tipo = 'objeto'; S.alvo.obj = a[1] === 'C2' ? 0 : objeto(a[1]).n; S.alvo.onde = a[0];
+    S.aba = 'producao'; S.prod = 'alvo'; $('folha').close(); desenhar('#f-obj');
+    var alvo = $('f-obj'); if (alvo) alvo.scrollIntoView({ block: 'center' });
+  }
+  else if (d.copiar === 'pedido') copiar(pedido(), 'Pedido copiado. Cole no Claude Code.');
+  else if (d.copiar === 'txt') copiar(d.txt, /#t=/.test(d.txt) ? 'Link copiado. Envie só a essa pessoa.' : 'Copiado. Cole no Claude Code.');
+  else if (d.turma) { S.turma = d.turma; guarda('p2ed_turma', d.turma); desenhar('[data-turma="' + d.turma + '"]'); }
+  else if (d.denovo) { delete M[d.denovo]; desenhar(); }
+  else if (d.entrar) entrar();
+  else if (d.sair) { guarda('p2ed_t', null); TOKEN = null; EU = null; M = {}; portao('Você saiu', 'Para voltar, abra de novo o seu link pessoal.'); }
+  else if (d.marca) marcar(d.marca);
+  else if (d.todos) {
+    var chave = 'pre:' + S.encontro + ':' + S.turma, faltam = M[chave].lista.filter(function (a) { return !a.estado; });
+    faltam.forEach(function (a) { a.estado = 'P'; }); limparAnalise(); desenhar();
+    api('presenca_registrar', { ras: faltam.map(function (a) { return a.ra; }), encontro: S.encontro, estado: 'P' })
+      .catch(function (e) { faltam.forEach(function (a) { a.estado = ''; }); recado('Não gravou: ' + e.message); desenhar(); });
+  }
+  else if (d.plano) folhaPlano(d.plano);
+  else if (d.anaetapa) { S.anaEtapa = +d.anaetapa; desenhar('[data-anaetapa="' + d.anaetapa + '"]'); }
+  else if (d.pend) folhaPend(d.pend);
+  else if (d.notaaluno) folhaNota(d.notaaluno);
+  else if (d.gravarnotas) gravarNotas(d.gravarnotas);
+  else if (d.copiarnotas) {
+    var rn = M[d.copiarnotas];
+    copiar('Registro;Estudante;Nota da Etapa ' + rn.etapa + '\n' + rn.lista.map(function (a) { return a.ra_texto + ';' + a.nome + ';' + pt(a.nota); }).join('\n'),
+      'Notas copiadas (' + rn.lista.length + ' estudantes).');
+  }
+  else if (d.salvarPlano) {
+    var tem = $('p-tem').value === 'sim', dados = { ra: d.salvarPlano, plano: tem, adaptacao: $('p-adap').value, detalhe: $('p-det').value };
+    api('napnee_sinal', dados).then(function () { $('folha').close(); delete M['alu:' + S.turma]; recado('Plano individual gravado.'); desenhar(); }, function (e) { recado(e.message); });
+  }
+  else if (d.criar) {
+    var nome = $('e-nome').value.trim();
+    if (!nome) { recado('Informe o nome da pessoa.'); return; }
+    api('equipe_criar', { nome: nome, perfil: $('e-perfil').value, turmas: $('e-turmas').value }).then(function (r) {
+      S.linkNovo = { nome: nome, url: location.origin + location.pathname + '#t=' + r.token }; delete M.equipe; desenhar();
+    }, function (e) { recado(e.message); });
+  }
+  else if (d.revogar) {
+    if (S.revogar !== d.revogar) { S.revogar = d.revogar; desenhar('[data-revogar="' + d.revogar + '"]'); return; }
+    S.revogar = null;
+    api('equipe_revogar', { id: d.revogar }).then(function () { delete M.equipe; recado('Link revogado.'); desenhar(); }, function (e) { recado(e.message); });
+  }
+  else if (d.importar) {
+    var linhas = $('imp').value.split(/\r?\n/).map(function (l) { return l.split(/[;\t]/).map(function (c) { return c.trim(); }); })
+      .filter(function (c) { return c.length >= 3 && c[0]; }).map(function (c) { return { ra: c[0], nome: c[1], turma: c[2] }; });
+    if (!linhas.length) { recado('Cole a lista: registro; nome; turma.'); return; }
+    api('alunos_importar', { linhas: linhas }).then(function (r) {
+      M = {}; recado(r.novos + ' novos, ' + r.atualizados + ' atualizados.'); desenhar();
+    }, function (e) { recado(e.message); });
+  }
+  else if (d.gravar === 'iniciar') gravarIniciar();
+  else if (d.gravar === 'parar') gravarParar(true);
+  else if (d.gravar === 'cancelar') gravarParar(false);
+  else if (d.enviar) enviarRelato(null);
+});
+document.addEventListener('change', function (ev) {
+  var ds = ev.target.dataset, c = ds.campo;
+  if (ds.sel) { S[ds.sel] = ds.sel === 'encontro' ? +ev.target.value : ev.target.value; desenhar('#' + ev.target.id); return; }
+  if (ds.rel && ds.rel !== 'texto') { S.rel[ds.rel] = ds.rel === 'encontro' ? +ev.target.value : ev.target.value; desenhar('#' + ev.target.id); return; }
+  if (!c) return;
+  if (c === 'parte' || c === 'obj') { S.alvo[c] = +ev.target.value; desenhar('#f-' + c); }
+  else if (c === 'onde') { S.alvo.onde = ev.target.value; $('previa').textContent = pedido(); }
+});
+document.addEventListener('input', function (ev) {
+  var c = ev.target.dataset.campo;
+  if (ev.target.dataset.rel === 'texto') { S.rel.texto = ev.target.value; return; }
+  if (ev.target.dataset.nota) { S.rasc.v[ev.target.dataset.nota] = ev.target.value; return; }
+  if (c === 'objetivo' || c === 'confere' || c === 'fora') { S.alvo[c] = ev.target.value; $('previa').textContent = pedido(); }
+});
+$('folha').addEventListener('click', function (ev) { if (ev.target === this) this.close(); });
+var eraLargo = largo();
+window.addEventListener('resize', function () { if (largo() !== eraLargo) { eraLargo = largo(); if (EU && S.aba === 'producao') desenhar(); } });
+entrar();
+})();
+</script>
+</body>
+</html>
